@@ -413,7 +413,7 @@ tr:hover td { background: rgba(0,0,0,0.02); }
         <div class="form-field"><label>Mês competência (mês do trabalho)</label><input type="month" id="rec-comp"></div>
       </div>
       <div class="form-field" style="margin-bottom:12px"><label>Observação (opcional)</label><input type="text" id="rec-obs" placeholder="Ex: 2º repasse, retroativo"></div>
-      <div class="hint" style="margin-bottom:10px">HVM: o mês competência é o mês em que o ciclo de 21 a 20 termina (ex.: 21/set–20/out = out; o 1º pagamento acumulado, de jul a 21/out, também = out). Se a mesma competência chegou em mais de um pagamento, registre cada um separado.</div>
+      <div class="hint" style="margin-bottom:10px">HVM: o mês competência é o mês em que o ciclo de 21 a 20 termina (ex.: 21/set–20/out = out; o 1º pagamento acumulado, de jul a 21/set, = set). Se a mesma competência chegou em mais de um pagamento, registre cada um separado.</div>
       <div class="form-actions">
         <button class="btn" onclick="hideForm('form-rec')">Cancelar</button>
         <button class="btn btn-primary" onclick="saveRec()">Salvar</button>
@@ -421,6 +421,14 @@ tr:hover td { background: rgba(0,0,0,0.02); }
     </div>
   </div>
   <div class="metrics" id="fin-metrics"></div>
+  <div class="card">
+    <div class="card-title">Entradas por mês caixa (líquido que entrou em cada mês)</div>
+    <div class="table-wrap"><table>
+      <thead id="thead-caixa"></thead>
+      <tbody id="tbody-caixa"></tbody>
+    </table></div>
+    <div class="hint">No Nipo, o valor de cada mês inclui atendimentos de meses anteriores que demoraram a pagar (inclusive anteriores a junho), 1º auxiliar e glosas.</div>
+  </div>
   <div class="card">
     <div class="card-title">Média recebida por período de trabalho — por serviço</div>
     <div class="table-wrap"><table>
@@ -579,11 +587,14 @@ function initDb() {
       });
       // Mescla: registros novos do arquivo (ids que o navegador ainda não tem) entram;
       // o que já existe no navegador (APs conferidos, notas, edições) NÃO é sobrescrito.
-      ['agenda','pacientes','pagamentos','recebimentos'].forEach(k => {
+      ['agenda','pacientes','pagamentos','recebimentos','faturados'].forEach(k => {
         if (!Array.isArray(parsed[k])) parsed[k] = [];
         const have = new Set(parsed[k].map(x => x && x.id));
         (def[k] || []).forEach(x => { if (x && !have.has(x.id)) parsed[k].push(x); });
       });
+      parsed.faturadosCaixa = Object.assign({}, def.faturadosCaixa, parsed.faturadosCaixa || {});
+      Object.keys(def.faturadosCaixa).forEach(sv => { parsed.faturadosCaixa[sv] = Object.assign({}, def.faturadosCaixa[sv], parsed.faturadosCaixa[sv] || {}); });
+      if (!Array.isArray(parsed.naoFat)) parsed.naoFat = [];
       // Notas de AP novas do arquivo preenchem pacientes ainda pendentes que não tinham nota
       const defP = new Map((def.pacientes || []).map(x => [x.id, x]));
       parsed.pacientes.forEach(p => { const d = defP.get(p.id); if (p && p.ap && !p.apNota && d && d.apNota) p.apNota = d.apNota; });
@@ -1088,6 +1099,61 @@ function defaultDb() {
        periodos:1, brutoServico:0, liqFinal:0,
        proc:{eda:3,eco:6},
        obs:'6 pac · sem punção · sem AP'},
+      // 26/10/2026 — HVM — 1 período
+      {id:'ag_hvm1026', hospId:'hvm', comp:'2026-10', data:'2026-10-26',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{cpre:3},
+       obs:'3 pac · 3 CPRE · sem AP'},
+      // 27/10/2026 — Nipo — 2 períodos
+      {id:'ag_n1027', hospId:'nipo', comp:'2026-10', data:'2026-10-27',
+       periodos:2, brutoServico:0, liqFinal:0,
+       proc:{eda:11,cln:5,pxA:3,pxB:4},
+       obs:'13 pac · sem AP'},
+      // 28/10/2026 — SL Itaim — 1 período
+      {id:'ag_it1028', hospId:'sl_itaim', comp:'2026-10', data:'2026-10-28',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eda:5,cln:2,pa:1,pb:1,hemostasia:1},
+       obs:'5 pac · AP: Maria Hirose Takano (lesão de bulbo)'},
+      // 28/10/2026 — LUZ — 1 período (≤2 ECOs = R$2.000 fixo)
+      {id:'ag_luz1028', hospId:'luz', comp:'2026-10', data:'2026-10-28',
+       periodos:1, brutoServico:2000, liqFinal:2000,
+       proc:{eco:1},
+       obs:'1 pac · ≤2 ECOs/período = R$2.000 fixo · sem punção · sem AP'},
+      // 30/10/2026 — SL Anália — 1 período
+      {id:'ag_a1030', hospId:'sl_analia', comp:'2026-10', data:'2026-10-30',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{edaDiag:2,edaTer:1,clnDiag:1,eco:4,ecoPunc:0},
+       obs:'4 pac · sem punção · sem AP'},
+      // 02/11/2026 — SL Alpha — 1 período
+      {id:'ag_al1102', hospId:'sl_alpha', comp:'2026-11', data:'2026-11-02',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eda:2,cln:1,eco:1},
+       obs:'3 pac · sem punção · sem AP'},
+      // 03/11/2026 — Nipo — 2 períodos
+      {id:'ag_n1103', hospId:'nipo', comp:'2026-11', data:'2026-11-03',
+       periodos:2, brutoServico:0, liqFinal:0,
+       proc:{eda:8,cln:3,pxA:3,pxB:2,mucose:1,cpre1:1,eco:1},
+       obs:'11 pac · ECO c/ punção + CPRE (Maria Luiza da Silva) · AP: Bruna da Costa Silva, Reimundo Luiz Bernardi, Ana Luiza Marchiori'},
+      // 04/11/2026 — LUZ — 1 período (4 ECOs ≥3 → R$700/exame)
+      {id:'ag_luz1104', hospId:'luz', comp:'2026-11', data:'2026-11-04',
+       periodos:1, brutoServico:2800, liqFinal:2800,
+       proc:{eco:4},
+       obs:'4 pac · ≥3 ECOs/período = 4 × R$700 = R$2.800 · sem punção · sem AP'},
+      // 04/11/2026 — SL Itaim — 1 período
+      {id:'ag_it1104', hospId:'sl_itaim', comp:'2026-11', data:'2026-11-04',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eda:4,cln:2,pa:3,pb:2},
+       obs:'4 pac · sem AP'},
+      // 06/11/2026 — SL Anália — 1 período
+      {id:'ag_a1106', hospId:'sl_analia', comp:'2026-11', data:'2026-11-06',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{edaDiag:3,edaTer:1,clnTer:1,eco:5,ecoPunc:0},
+       obs:'5 pac · sem punção · sem AP'},
+      // 07/11/2026 — Nipo — 2 períodos
+      {id:'ag_n1107', hospId:'nipo', comp:'2026-11', data:'2026-11-07',
+       periodos:2, brutoServico:0, liqFinal:0,
+       proc:{eda:12,cln:6,pxA:3,pxB:3,mucose:1},
+       obs:'13 pac · AP: José Roberto Macedo, Maura Regina Lopes Kumagae, Felipe Ricardo do Nascimento'},
     ],
     pacientes: [
       // ---- SL MORUMBI 02/06/2026 ----
@@ -1824,7 +1890,497 @@ function defaultDb() {
       {id:'p_al1024_04',nome:'Sophia da Mota Tavares',nasc:'2005-11-12',conv:'Sul América',hospId:'sl_alpha',dataAtend:'2026-10-24',proc:'EDA + ECO',hist:'',ap:false,interesse:false},
       {id:'p_al1024_05',nome:'Viviane de Oliveira Santos',nasc:'1976-03-14',conv:'Care Plus',hospId:'sl_alpha',dataAtend:'2026-10-24',proc:'ECO',hist:'',ap:false,interesse:false},
       {id:'p_al1024_06',nome:'Tiago Suarez Koubo',nasc:'1988-04-06',conv:'Bradesco Segur',hospId:'sl_alpha',dataAtend:'2026-10-24',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1026_01',nome:'Solange Gomes da Silva Lima',nasc:'1961-04-25',conv:'',hospId:'hvm',dataAtend:'2026-10-26',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1026_02',nome:'Neuza Fernanda de Moraes Machado',nasc:'2001-12-28',conv:'',hospId:'hvm',dataAtend:'2026-10-26',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1026_03',nome:'Joao Ferreira da Silva',nasc:'1958-06-15',conv:'',hospId:'hvm',dataAtend:'2026-10-26',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_01',nome:'Rafaela Akaui Giacomazzi',nasc:'2004-02-17',conv:'Bradesco Operadora Efetivo IV',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_02',nome:'Juliana Teixeira de Almeida Nascimento',nasc:'1983-12-30',conv:'Seguros Unimed 114 Emp Versatil TRF3',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_03',nome:'Luiza Guedes Castro',nasc:'2004-01-17',conv:'Sul América e BB Seguros 545 Direto Nacional',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_04',nome:'Ricardo Alves de Brito',nasc:'1973-03-02',conv:'Porto Saúde Especial I',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_05',nome:'Patricia Maria Murcia Silveira',nasc:'1977-04-27',conv:'Porto Saúde Ouro',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_06',nome:'Leandro Ramon Oliveros',nasc:'1987-08-27',conv:'Porto Saúde Portomed Bairros 388',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_07',nome:'Antonio Marcelli',nasc:'1957-02-02',conv:'Postal Saúde Correios Saúde',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_08',nome:'Myrian Morales',nasc:'1948-05-07',conv:'Central Nacional Unimed Especial Intercâmbio',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA + PA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_09',nome:'Debora Menezes da Silva',nasc:'1975-11-04',conv:'Porto Saúde',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_10',nome:'Rosangela dos Santos de Mello',nasc:'1966-05-10',conv:'Bradesco Seguros Multi Escolha',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_11',nome:'Carlos Campos Cota',nasc:'1959-11-16',conv:'GEAP Referência',hospId:'nipo',dataAtend:'2026-10-27',proc:'CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_12',nome:'Aurea de Melo Prieto da Silva',nasc:'1962-08-23',conv:'Postal Saúde Correios Saúde',hospId:'nipo',dataAtend:'2026-10-27',proc:'CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1027_13',nome:'Ed Carlos Ferreira da Costa',nasc:'1980-05-11',conv:'Bradesco Funciona Efetivo IV',hospId:'nipo',dataAtend:'2026-10-27',proc:'EDA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_it1028_01',nome:'Leticia Viveiros Magliano Diniz',nasc:'1982-02-05',conv:'Sul América Especial 100',hospId:'sl_itaim',dataAtend:'2026-10-28',proc:'EDA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_it1028_02',nome:'Telma Santos Santana',nasc:'1982-04-14',conv:'Bradesco Seguros Rede Nacional',hospId:'sl_itaim',dataAtend:'2026-10-28',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_it1028_03',nome:'Maria Hirose Takano',nasc:'1954-04-16',conv:'Sul América Especial 100',hospId:'sl_itaim',dataAtend:'2026-10-28',proc:'EDA + PA + CLN + PB + H',hist:'',ap:true,apNota:'lesão de bulbo',interesse:false},
+      {id:'p_it1028_04',nome:'Bruno Leonardo da Silva',nasc:'1987-04-28',conv:'Bradesco Seguros Nacional II',hospId:'sl_itaim',dataAtend:'2026-10-28',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_it1028_05',nome:'Fernanda da Silva Santos',nasc:'1991-07-26',conv:'Bradesco Seguros Rede Nacional',hospId:'sl_itaim',dataAtend:'2026-10-28',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_luz1028_01',nome:'Claudio Mascarenhas de Lacerda',nasc:'1968-08-14',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-10-28',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1030_01',nome:'Joyce Aparecida Barroso Bauschert',nasc:'1987-04-17',conv:'Bradesco Seguros Nacional',hospId:'sl_analia',dataAtend:'2026-10-30',proc:'EDA + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1030_02',nome:'Cesar Monteiro',nasc:'1972-02-08',conv:'Sul América Especial CH',hospId:'sl_analia',dataAtend:'2026-10-30',proc:'EDA + PA + CLN + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1030_03',nome:'Renan Migliorini Guedes',nasc:'1988-08-20',conv:'Bradesco Seguros Nacional',hospId:'sl_analia',dataAtend:'2026-10-30',proc:'EDA + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1030_04',nome:'Henrique Muniz da Silva',nasc:'2001-05-28',conv:'Sul América Func SP I',hospId:'sl_analia',dataAtend:'2026-10-30',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_al1102_01',nome:'Isabele Sant Anna Lopes Flauto',nasc:'1997-10-10',conv:'Bradesco Segur',hospId:'sl_alpha',dataAtend:'2026-11-02',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_al1102_02',nome:'Cristiano Colonisio Junior',nasc:'2004-05-10',conv:'Sul América',hospId:'sl_alpha',dataAtend:'2026-11-02',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_al1102_03',nome:'Aldenor Barroso de Oliveira Filho',nasc:'1978-05-01',conv:'Bradesco Segur',hospId:'sl_alpha',dataAtend:'2026-11-02',proc:'EDA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1103_01',nome:'Alice Aparecida Silverio',nasc:'1964-03-30',conv:'Sul América e BB Seguros 582 Master I',hospId:'nipo',dataAtend:'2026-11-03',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1103_02',nome:'Adriane Kuriqui Nakaia',nasc:'1983-03-16',conv:'Seguros Unimed Adesão Completo',hospId:'nipo',dataAtend:'2026-11-03',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1103_03',nome:'Bruna da Costa Silva',nasc:'1996-03-31',conv:'Bradesco Funciona Efetivo IV',hospId:'nipo',dataAtend:'2026-11-03',proc:'EDA',hist:'',ap:true,apNota:'irregularidade pré-pilórica',interesse:false},
+      {id:'p_n1103_04',nome:'Ana Maria Castanharo Marini',nasc:'1973-03-23',conv:'Porto Saúde Básico',hospId:'nipo',dataAtend:'2026-11-03',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1103_05',nome:'Kamilly Laiz de Souza',nasc:'2002-04-21',conv:'Bradesco Funciona Efetivo IV',hospId:'nipo',dataAtend:'2026-11-03',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1103_06',nome:'Valmir Rodrigues da Silva',nasc:'1966-10-15',conv:'Porto Saúde Portomed Bairros 209',hospId:'nipo',dataAtend:'2026-11-03',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1103_07',nome:'Reimundo Luiz Bernardi',nasc:'1950-10-01',conv:'GEAP Saúde II',hospId:'nipo',dataAtend:'2026-11-03',proc:'CLN + PB',hist:'',ap:true,apNota:'lesão de transverso (adenocarcinoma?)',interesse:false},
+      {id:'p_n1103_08',nome:'Ana Luiza Marchiori',nasc:'1959-12-31',conv:'Notre Dame Advance 700',hospId:'nipo',dataAtend:'2026-11-03',proc:'EDA + PA + CLN + PB + M',hist:'',ap:true,apNota:'LST ângulo hepático',interesse:false},
+      {id:'p_n1103_09',nome:'Marcelo Oliveira Azevedo',nasc:'1971-07-09',conv:'Porto Saúde Ouro',hospId:'nipo',dataAtend:'2026-11-03',proc:'CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1103_10',nome:'Sarah de Alencar Cavalcante Custodio',nasc:'2021-11-11',conv:'Porto Saúde',hospId:'nipo',dataAtend:'2026-11-03',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1103_11',nome:'Maria Luiza da Silva',nasc:'1943-12-18',conv:'Central Nacional Unimed',hospId:'nipo',dataAtend:'2026-11-03',proc:'ECO + Punção + CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_luz1104_01',nome:'Rafael Romero Ferreira',nasc:'1984-11-25',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-04',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1104_02',nome:'Monaliza Maria Novais Macedo',nasc:'1984-11-10',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-04',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1104_03',nome:'Maria Andirnei dos Santos Aquino',nasc:'1982-10-09',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-04',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1104_04',nome:'Fabiana Bispo dos Santos',nasc:'1989-08-13',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-04',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_it1104_01',nome:'Juliana de Barros Isidro',nasc:'1978-02-21',conv:'Bradesco Seguros Nacional',hospId:'sl_itaim',dataAtend:'2026-11-04',proc:'EDA + PA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_it1104_02',nome:'Renata Erlich Joseph',nasc:'1979-04-11',conv:'Bradesco Seguros Nacional',hospId:'sl_itaim',dataAtend:'2026-11-04',proc:'EDA + PA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_it1104_03',nome:'Armando Jose Domingos Marques',nasc:'1965-04-15',conv:'Bradesco Seguros Nacional',hospId:'sl_itaim',dataAtend:'2026-11-04',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_it1104_04',nome:'Giovanna Santana Augusto Rezende',nasc:'1999-11-30',conv:'Sul América Especial 100',hospId:'sl_itaim',dataAtend:'2026-11-04',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_a1106_01',nome:'Danielle Cristina Lima',nasc:'1977-02-19',conv:'Sul América Especial 100',hospId:'sl_analia',dataAtend:'2026-11-06',proc:'EDA + CLN + PB + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1106_02',nome:'Renan Vieira Alves',nasc:'1997-04-09',conv:'Bradesco Seguros Nacional III',hospId:'sl_analia',dataAtend:'2026-11-06',proc:'EDA + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1106_03',nome:'Luciana Pereira Hopka',nasc:'1981-12-30',conv:'Sul América Especial 100',hospId:'sl_analia',dataAtend:'2026-11-06',proc:'EDA + PA + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1106_04',nome:'Eduardo Aparecido Conceicao de Lima',nasc:'1998-11-02',conv:'Bradesco Seguros Nacional',hospId:'sl_analia',dataAtend:'2026-11-06',proc:'EDA + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1106_05',nome:'Renata Alencar de Aguiar',nasc:'1980-10-14',conv:'Sul América Especial 100',hospId:'sl_analia',dataAtend:'2026-11-06',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_01',nome:'Andreia Pontel',nasc:'1982-06-29',conv:'Notre Dame Advance 700',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_02',nome:'Heraldo Vergara Filho',nasc:'1961-03-10',conv:'Notre Dame Advance CET CE CP',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_03',nome:'Joao Marcos Prescinotto',nasc:'1962-09-09',conv:'Economus Plus II',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_04',nome:'Viviana Damazio de Oliveira',nasc:'1974-08-05',conv:'Porto Saúde Porto Total 1 Q',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_05',nome:'Andre Tancredo Santos Lima',nasc:'1985-06-02',conv:'Porto Saúde Porto Total 1 Q',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_06',nome:'William Pereira Franca',nasc:'1973-09-10',conv:'Central Nacional Unimed Básico Intercâmbio',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_07',nome:'Adailton Washington Pereira',nasc:'1973-02-26',conv:'Sul América e BB Seguros 545 Clássico',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_08',nome:'Jose Roberto Macedo',nasc:'1949-06-10',conv:'Sul América e BB Seguros 545 Especial 100',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA + PA + CLN + PB',hist:'',ap:true,apNota:'pólipos cólicos',interesse:false},
+      {id:'p_n1107_09',nome:'Alvaro Yassunori Kikuchi',nasc:'1985-02-25',conv:'Sul América e BB Seguros 101 Omega Individual',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_10',nome:'Erika Miyake',nasc:'1978-12-11',conv:'Metrus Saúde Integ',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA + PA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_11',nome:'Geraldina Carolina Pimenta de Cai',nasc:'1969-05-21',conv:'Postal Saúde Correios Saúde',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1107_12',nome:'Maura Regina Lopes Kumagae',nasc:'1969-04-08',conv:'Porto Saúde Porto Básico',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA + CLN + PB + M',hist:'',ap:true,apNota:'pólipo subpediculado de descendente',interesse:false},
+      {id:'p_n1107_13',nome:'Felipe Ricardo do Nascimento',nasc:'1982-08-16',conv:'Bradesco Operadora Saúde Top',hospId:'nipo',dataAtend:'2026-11-07',proc:'CLN + PB',hist:'',ap:true,apNota:'pólipo de reto (HPV?)',interesse:false},
     ],
+    faturados: [
+      {id:'fa_nipo_202608_001',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'BEATRIZ LIMA OLIVEIRA',data:'2026-06-03',mes:'2026-06',pid:'p_n12',cp:'N',ativ:'CIR',val:388.18},
+      {id:'fa_nipo_202608_002',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ALEX DOS REIS OLIVEIRA',data:'2026-06-10',mes:'2026-06',pid:'p_n10_15',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202608_003',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'APARECIDA DALVA MACHADO',data:'2026-06-10',mes:'2026-06',pid:'p_n10_12',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202608_004',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'CHRISTIANE AUTA DO',data:'2026-06-24',mes:'2026-06',pid:'p_n0624_03',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202608_005',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'CRISTIANE FERNANDES DA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202608_006',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ELIZABETH DE OLIVEIRA F F',data:'2026-06-24',mes:'2026-06',pid:'p_n0624_02',cp:'N',ativ:'CIR',val:204.75},
+      {id:'fa_nipo_202608_007',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'FELIPE GOMES DE LIMA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:172.9},
+      {id:'fa_nipo_202608_008',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'FLADIMIR JANUARIO DA SILVA',data:'2026-06-03',mes:'2026-06',pid:'p_n09',cp:'N',ativ:'CIR',val:218.32},
+      {id:'fa_nipo_202608_009',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GIRLENE FERREIRA DA SILVA',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202608_010',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GLAUCIA TONDELLE PAPPAS',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:129.5},
+      {id:'fa_nipo_202608_011',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'HYAGO DOS SANTOS BATISTA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:204.75},
+      {id:'fa_nipo_202608_012',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'JOICILENE CRISTINA DA SILVA',data:'2026-06-03',mes:'2026-06',pid:'p_n08',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202608_013',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'LIGIA SCOMPARINI',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_09',cp:'N',ativ:'CIR',val:118.15},
+      {id:'fa_nipo_202608_014',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MARLI DA CONCEICAO',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_08',cp:'N',ativ:'CIR',val:327.87},
+      {id:'fa_nipo_202608_015',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MICHELE MARTINS DOS REIS',data:'2026-06-03',mes:'2026-06',pid:'p_n11',cp:'N',ativ:'CIR',val:218.32},
+      {id:'fa_nipo_202608_016',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ODAIR SALES DE OLIVEIRA',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_11',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202608_017',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'PATRICIA DAMIANO',data:'2026-06-10',mes:'2026-06',pid:'p_n10_11',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202608_018',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'PATRICIA FERNANDES E SILVA',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202608_019',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'SILVIA JANE VIANA REBOLO',data:'2026-06-10',mes:'2026-06',pid:'p_n10_13',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202608_020',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'SUSANA KOMINICH',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_10',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202608_021',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'THIAGO ALVES DE SOUZA',data:'2026-06-24',mes:'2026-06',pid:'p_n0624_05',cp:'N',ativ:'CIR',val:218.32},
+      {id:'fa_nipo_202608_022',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'WANDERLEY SANTOS DE',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202608_023',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'EWERTON BARBOSA',data:'2026-05-13',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:85.68},
+      {id:'fa_nipo_202608_024',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MARIA APARECIDA MOREIRA',data:'2026-06-03',mes:'2026-06',pid:'p_n13',cp:'N',ativ:'CIR',val:67.2},
+      {id:'fa_nipo_202608_025',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ALDJANE DIONISIO DE LIMA',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_04',cp:'N',ativ:'CIR',val:127.68},
+      {id:'fa_nipo_202608_026',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ALVARO YAMAUCHI',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_01',cp:'N',ativ:'CIR',val:546.06},
+      {id:'fa_nipo_202608_027',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ARIELE DOS SANTOS XAVIER',data:'2026-06-03',mes:'2026-06',pid:'p_n05',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202608_028',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'CRISTIANE FERNANDES DA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:127.68},
+      {id:'fa_nipo_202608_029',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'DAMIANA CAETANO DA SILVA',data:'2026-06-17',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202608_030',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'DIEGO LUIS PEDROSO',data:'2026-06-03',mes:'2026-06',pid:'p_n04',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202608_031',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ELIZABETH DE OLIVEIRA F F',data:'2026-06-24',mes:'2026-06',pid:'p_n0624_02',cp:'N',ativ:'CIR',val:151.2},
+      {id:'fa_nipo_202608_032',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'EWERTON BARBOSA',data:'2026-05-13',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:171.36},
+      {id:'fa_nipo_202608_033',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'FABIO PEREIRA CALDAS',data:'2026-06-10',mes:'2026-06',pid:'p_n10_10',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202608_034',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'FELIPE GOMES DE LIMA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:127.68},
+      {id:'fa_nipo_202608_035',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'FRANCISCO EDUARDO',data:'2026-06-10',mes:'2026-06',pid:'p_n10_07',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202608_036',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GERSON ALVES FERREIRA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202608_037',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GIRLENE FERREIRA DA SILVA',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202608_038',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'JANAINA DE SOUSA',data:'2026-06-03',mes:'2026-06',pid:'p_n02',cp:'N',ativ:'CIR',val:465.86},
+      {id:'fa_nipo_202608_039',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'JESSICA FERNANDA MENEZES',data:'2026-06-10',mes:'2026-06',pid:'p_n10_04',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202608_040',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'JULIO CESAR DOMINGUES',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202608_041',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'LIGIA SCOMPARINI',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_09',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202608_042',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MARIA EDILEUDA CORREIA DE',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_06',cp:'N',ativ:'CIR',val:80.64},
+      {id:'fa_nipo_202608_043',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MARLI DA CONCEICAO',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_08',cp:'N',ativ:'CIR',val:465.86},
+      {id:'fa_nipo_202608_044',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'NEWTON FERREIRA DOS',data:'2026-06-03',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202608_045',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'NILIETE ALVES DA SILVA',data:'2026-06-10',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202608_046',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'NIVALDA FELIX PAGANO',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202608_047',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'RUTH DE OLIVEIRA FASSI',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202608_048',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'VALDERES JACOB DA SILVA',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_05',cp:'N',ativ:'CIR',val:127.68},
+      {id:'fa_nipo_202608_049',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'WAGNER LUCCHESI',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_05',cp:'N',ativ:'CIR',val:408.23},
+      {id:'fa_nipo_202608_050',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ADNA DIAS DOS SANTOS',data:'2026-05-13',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:621.22},
+      {id:'fa_nipo_202608_051',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ALEX DOS REIS OLIVEIRA',data:'2026-06-10',mes:'2026-06',pid:'p_n10_15',cp:'N',ativ:'CIR',val:219.63},
+      {id:'fa_nipo_202608_052',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'DAMIANA CAETANO DA SILVA',data:'2026-06-17',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:47.88},
+      {id:'fa_nipo_202608_053',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GERSON ALVES FERREIRA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'AUX',val:47.88},
+      {id:'fa_nipo_202608_054',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GIRLENE FERREIRA DA SILVA',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:219.63},
+      {id:'fa_nipo_202608_055',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GLAUCIA TONDELLE PAPPAS',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:155.4},
+      {id:'fa_nipo_202608_056',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'HYAGO DOS SANTOS BATISTA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:189.0},
+      {id:'fa_nipo_202608_057',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'JOICILENE CRISTINA DA SILVA',data:'2026-06-03',mes:'2026-06',pid:'p_n08',cp:'N',ativ:'CIR',val:159.6},
+      {id:'fa_nipo_202608_058',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MARTA SILVA DAMASIO GOMES',data:'2026-04-29',mes:'2026-04',pid:'',cp:'N',ativ:'CIR',val:596.12},
+      {id:'fa_nipo_202608_059',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'NEWTON FERREIRA DOS',data:'2026-06-03',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:47.88},
+      {id:'fa_nipo_202608_060',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ODAIR SALES DE OLIVEIRA',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_11',cp:'N',ativ:'CIR',val:159.6},
+      {id:'fa_nipo_202608_061',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'PATRICIA DAMIANO',data:'2026-06-10',mes:'2026-06',pid:'p_n10_11',cp:'N',ativ:'CIR',val:155.4},
+      {id:'fa_nipo_202608_062',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'PRISCILA BELTRAME FRANCO',data:'2026-06-03',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:46.62},
+      {id:'fa_nipo_202608_063',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'SILVIA JANE VIANA REBOLO',data:'2026-06-10',mes:'2026-06',pid:'p_n10_13',cp:'N',ativ:'CIR',val:219.63},
+      {id:'fa_nipo_202608_064',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'SONIA MARIA DA SILVA',data:'2026-06-17',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:46.62},
+      {id:'fa_nipo_202608_065',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'SUSANA KOMINICH',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_10',cp:'N',ativ:'CIR',val:219.63},
+      {id:'fa_nipo_202608_066',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'WANDERLEY SANTOS DE',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:155.4},
+      {id:'fa_nipo_202608_067',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MARIA APARECIDA MOREIRA',data:'2026-06-03',mes:'2026-06',pid:'p_n13',cp:'N',ativ:'CIR',val:120.12},
+      {id:'fa_nipo_202608_068',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'EWERTON BARBOSA',data:'2026-05-13',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:17.85},
+      {id:'fa_nipo_202608_069',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ADILSON AYRES MOYANO',data:'2026-06-10',mes:'2026-06',pid:'p_n10_01',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202608_070',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ALINE RODRIGUES BENTO',data:'2026-06-03',mes:'2026-06',pid:'p_n03',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202608_071',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ANTONIO VIEIRA DA SILVA',data:'2026-06-10',mes:'2026-06',pid:'p_n10_08',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202608_072',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ARIELE DOS SANTOS XAVIER',data:'2026-06-03',mes:'2026-06',pid:'p_n05',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202608_073',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ELIZABETH DE OLIVEIRA F F',data:'2026-06-24',mes:'2026-06',pid:'p_n0624_02',cp:'N',ativ:'CIR',val:73.92},
+      {id:'fa_nipo_202608_074',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'FABIO PEREIRA CALDAS',data:'2026-06-10',mes:'2026-06',pid:'p_n10_10',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202608_075',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'FLADIMIR JANUARIO DA SILVA',data:'2026-06-03',mes:'2026-06',pid:'p_n09',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202608_076',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GABRIEL LEAO DE ALMEIDA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202608_077',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'JESSICA FERNANDA MENEZES',data:'2026-06-10',mes:'2026-06',pid:'p_n10_04',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202608_078',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'JULIO CESAR DOMINGUES',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202608_079',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MICHELE MARTINS DOS REIS',data:'2026-06-03',mes:'2026-06',pid:'p_n11',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202608_080',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MIRELLE ALVES MARTINS',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_02',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202608_081',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ROSANGELA ARAUJO DE',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_07',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202608_082',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'RUTH DE OLIVEIRA FASSI',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202608_083',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'WAGNER LUCCHESI',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_05',cp:'N',ativ:'CIR',val:265.13},
+      {id:'fa_nipo_202608_084',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ADNA DIAS DOS SANTOS',data:'2026-05-13',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:598.16},
+      {id:'fa_nipo_202608_085',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ALDJANE DIONISIO DE LIMA',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_04',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202608_086',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ALINE FLORENCIO DA SILVA',data:'2026-06-03',mes:'2026-06',pid:'p_n07',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202608_087',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'APARECIDA DALVA MACHADO',data:'2026-06-10',mes:'2026-06',pid:'p_n10_12',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202608_088',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'CLAUDINEIA MARQUES',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202608_089',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'CRISTIANE FERNANDES DA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202608_090',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'DIEGO LUIS PEDROSO',data:'2026-06-03',mes:'2026-06',pid:'p_n04',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202608_091',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'DJALMA BENEDICTO CARDOSO',data:'2026-05-09',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:253.6},
+      {id:'fa_nipo_202608_092',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ESMAEL DOMINGUES DE',data:'2026-06-10',mes:'2026-06',pid:'p_n10_05',cp:'N',ativ:'CIR',val:267.53},
+      {id:'fa_nipo_202608_093',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'FELIPE GOMES DE LIMA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202608_094',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'FRANCISCO EDUARDO',data:'2026-06-10',mes:'2026-06',pid:'p_n10_07',cp:'N',ativ:'CIR',val:80.29},
+      {id:'fa_nipo_202608_095',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GIRLENE FERREIRA DA SILVA',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202608_096',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'GLAUCIA TONDELLE PAPPAS',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:80.29},
+      {id:'fa_nipo_202608_097',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'KELLY CRISTINA DA SILVA',data:'2026-06-10',mes:'2026-06',pid:'p_n10_03',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202608_098',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'LIGIA SCOMPARINI',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_09',cp:'N',ativ:'CIR',val:66.16},
+      {id:'fa_nipo_202608_099',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'LUISA BESERRA DE OLIVEIRA',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_01',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202608_100',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MARIA EDILEUDA CORREIA DE',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_06',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202608_101',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'MARTA SILVA DAMASIO GOMES',data:'2026-04-29',mes:'2026-04',pid:'',cp:'N',ativ:'CIR',val:253.6},
+      {id:'fa_nipo_202608_102',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'NATHALIA DE FREITAS RUGENE',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_07',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202608_103',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ODAIR SALES DE OLIVEIRA',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_11',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202608_104',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'PATRICIA DOURADO GOMES',data:'2026-06-03',mes:'2026-06',pid:'p_n01',cp:'N',ativ:'CIR',val:267.53},
+      {id:'fa_nipo_202608_105',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'PAULO ALEXANDRO VIEIRA',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_03',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202608_106',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'RAFAEL HIDEKI MUSUDA',data:'2026-06-10',mes:'2026-06',pid:'p_n10_06',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202608_107',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'RENATO PEREIRA DE ALMEIDA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202608_108',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'RODRIGO LASSO DA SILVA',data:'2026-06-10',mes:'2026-06',pid:'p_n10_02',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202608_109',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'VALDERES JACOB DA SILVA',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_05',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202608_110',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'VALTER BANDINI',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202608_111',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'VINICIUS VICENTE GARA',data:'2026-06-03',mes:'2026-06',pid:'p_n06',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202608_112',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'WANDERLEY SANTOS DE',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202608_113',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'ROSANGELA ARAUJO DE',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_07',cp:'N',ativ:'CIR',val:262.97},
+      {id:'fa_nipo_202608_114',svc:'nipo',caixa:'2026-08',rep:'91750',nome:'MARIA APARECIDA MINELLI',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_06',cp:'N',ativ:'CIR',val:280.0},
+      {id:'fa_nipo_202608_115',svc:'nipo',caixa:'2026-08',rep:'91750',nome:'SHISAKO NONAKA',data:'2026-06-10',mes:'2026-06',pid:'p_n10_14',cp:'N',ativ:'CIR',val:280.0},
+      {id:'fa_nipo_202608_116',svc:'nipo',caixa:'2026-08',rep:'91750',nome:'FELIPE ESTEBAN MANCHENO',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_04',cp:'N',ativ:'CIR',val:175.0},
+      {id:'fa_nipo_202608_117',svc:'nipo',caixa:'2026-08',rep:'91750',nome:'MARIA APARECIDA MINELLI',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_06',cp:'N',ativ:'CIR',val:308.0},
+      {id:'fa_nipo_202608_118',svc:'nipo',caixa:'2026-08',rep:'91752',nome:'MARINA HIROKO KOGA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:280.0},
+      {id:'fa_nipo_202608_119',svc:'nipo',caixa:'2026-08',rep:'91752',nome:'MARINA HIROKO KOGA',data:'2026-05-27',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:175.0},
+      {id:'fa_nipo_202609_120',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ANTONIO MINORELLI',data:'2026-06-16',mes:'2026-06',pid:'p_n0617_12',cp:'N',ativ:'CIR',val:327.87},
+      {id:'fa_nipo_202609_121',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'EDNA MARIA MARCHI DOS',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_08',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202609_122',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'LUCIENY SIERRA MORAES',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_14',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202609_123',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'MARIA DA CANDELARIA',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_09',cp:'N',ativ:'CIR',val:109.2},
+      {id:'fa_nipo_202609_124',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ROBERTO FLORENCIO DA',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_11',cp:'N',ativ:'CIR',val:327.87},
+      {id:'fa_nipo_202609_125',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'SAMYRA SANTOS SANT ANNA',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_11',cp:'N',ativ:'CIR',val:327.87},
+      {id:'fa_nipo_202609_126',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'STEPHANI ATEF EZZEDINE',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_12',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202609_127',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'VALDENICE NUNES MIYAMOTO',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_11',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202609_128',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'VANESSA NASCIMENTO',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_10',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202609_129',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'WILLIAM MONTIN',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_10',cp:'N',ativ:'CIR',val:218.4},
+      {id:'fa_nipo_202609_130',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ANDREA MARIA IZABEL LEMES',data:'2026-06-09',mes:'2026-06',pid:'p_n10_09',cp:'N',ativ:'CIR',val:70.56},
+      {id:'fa_nipo_202609_131',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'KIMIYO KAMIYA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_04',cp:'N',ativ:'CIR',val:50.4},
+      {id:'fa_nipo_202609_132',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'CINTIA RIBEIRO FERREIRA',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_07',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202609_133',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'GABRIELLY LIMA DE OLIVEIRA',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_05',cp:'N',ativ:'CIR',val:127.68},
+      {id:'fa_nipo_202609_134',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'JOSE ROBERTO GALANTINI',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_08',cp:'N',ativ:'CIR',val:285.01},
+      {id:'fa_nipo_202609_135',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'JULIANNA DOS SANTOS',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_07',cp:'N',ativ:'CIR',val:80.64},
+      {id:'fa_nipo_202609_136',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'KARINE RODRIGUES RAFAEL',data:'2026-07-21',mes:'2026-07',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202609_137',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'LUCIENY SIERRA MORAES',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_14',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202609_138',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ROBERTO FLORENCIO DA',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_11',cp:'N',ativ:'CIR',val:465.86},
+      {id:'fa_nipo_202609_139',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ROGERIO DA SILVA NUNES',data:'2026-06-17',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202609_140',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'WILLIAM MONTIN',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_10',cp:'N',ativ:'CIR',val:161.28},
+      {id:'fa_nipo_202609_141',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ANA CRISTINA VITOR',data:'2026-05-20',mes:'2026-05',pid:'',cp:'N',ativ:'AUX',val:120.96},
+      {id:'fa_nipo_202609_142',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ANTONIO CARLOS DE SANTANA',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_09',cp:'N',ativ:'CIR',val:621.22},
+      {id:'fa_nipo_202609_143',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ANTONIO MINORELLI',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_12',cp:'N',ativ:'CIR',val:621.22},
+      {id:'fa_nipo_202609_144',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'EDNA MARIA MARCHI DOS',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_08',cp:'N',ativ:'CIR',val:159.6},
+      {id:'fa_nipo_202609_145',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'JOSE ROBERTO GALANTINI',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_08',cp:'N',ativ:'CIR',val:399.01},
+      {id:'fa_nipo_202609_146',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'KARINE RODRIGUES RAFAEL',data:'2026-07-21',mes:'2026-07',pid:'',cp:'N',ativ:'AUX',val:47.88},
+      {id:'fa_nipo_202609_147',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'LUCIENY SIERRA MORAES',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_14',cp:'N',ativ:'CIR',val:219.63},
+      {id:'fa_nipo_202609_148',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'MARIA DA CANDELARIA',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_09',cp:'N',ativ:'CIR',val:100.8},
+      {id:'fa_nipo_202609_149',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'MARIA DE FATIMA C',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_12',cp:'N',ativ:'CIR',val:621.22},
+      {id:'fa_nipo_202609_150',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ROGERIO DA SILVA NUNES',data:'2026-06-17',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:47.88},
+      {id:'fa_nipo_202609_151',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ROSALIA BEZERRA DA SILVA',data:'2026-06-24',mes:'2026-06',pid:'',cp:'N',ativ:'AUX',val:47.88},
+      {id:'fa_nipo_202609_152',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'STEPHANI ATEF EZZEDINE',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_12',cp:'N',ativ:'CIR',val:159.6},
+      {id:'fa_nipo_202609_153',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'VALDENICE NUNES MIYAMOTO',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_11',cp:'N',ativ:'CIR',val:159.6},
+      {id:'fa_nipo_202609_154',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'WILLIAM MONTIN',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_10',cp:'N',ativ:'CIR',val:201.6},
+      {id:'fa_nipo_202609_155',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'EDGAR DIAS DOS SANTOS',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_01',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202609_156',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ELIANE FERNANDES COSTA',data:'2026-07-25',mes:'2026-07',pid:'p_n0725_07',cp:'N',ativ:'CIR',val:265.13},
+      {id:'fa_nipo_202609_157',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'WILLIAM MONTIN',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_10',cp:'N',ativ:'CIR',val:77.85},
+      {id:'fa_nipo_202609_158',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ANTONIO MINORELLI',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_12',cp:'N',ativ:'CIR',val:598.16},
+      {id:'fa_nipo_202609_159',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ALEXANDRA TELES VICENTE',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_06',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202609_160',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'CASSIO CAIQUE RODRIGUES',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_04',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202609_161',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'CINTIA RIBEIRO FERREIRA',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_07',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202609_162',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'ELISANGELA GONCALVES',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_05',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202609_163',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'GABRIELLY LIMA DE OLIVEIRA',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_05',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202609_164',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'JULIANNA DOS SANTOS',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_07',cp:'N',ativ:'CIR',val:64.44},
+      {id:'fa_nipo_202609_165',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'LUCIENY SIERRA MORAES',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_14',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202609_166',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'MARIA DE FATIMA C',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_12',cp:'N',ativ:'CIR',val:267.53},
+      {id:'fa_nipo_202609_167',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'MARIO SANTOS DA SILVA',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_04',cp:'N',ativ:'CIR',val:267.53},
+      {id:'fa_nipo_202609_168',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'PAULA DE OLIVEIRA DANTAS',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_08',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202609_169',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'PRISCILA DIAS ANDREASSA',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_06',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202609_170',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'TAINA TORQUATO ARIOLI',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_02',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202609_171',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'VALDENICE NUNES MIYAMOTO',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_11',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202609_172',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'VALTER JUNIO NASCIMENTO',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_02',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202609_173',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'VANESSA NASCIMENTO',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_10',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202609_174',svc:'nipo',caixa:'2026-09',rep:'92278',nome:'VICTOR RIBEIRO ALTAFINI',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_03',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202609_175',svc:'nipo',caixa:'2026-09',rep:'92315',nome:'IVANILDO FRANCISCO DA SILVA',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_13',cp:'N',ativ:'CIR',val:280.0},
+      {id:'fa_nipo_202609_176',svc:'nipo',caixa:'2026-09',rep:'92315',nome:'VALDERLICE EVANGELISTA DA',data:'2026-07-08',mes:'2026-07',pid:'p_n0708_05',cp:'N',ativ:'CIR',val:280.0},
+      {id:'fa_nipo_202609_177',svc:'nipo',caixa:'2026-09',rep:'92315',nome:'IVANILDO FRANCISCO DA SILVA',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_13',cp:'N',ativ:'CIR',val:308.0},
+      {id:'fa_nipo_202610_178',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ADRIANO BAPTISTA',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_11',cp:'N',ativ:'CIR',val:218.32},
+      {id:'fa_nipo_202610_179',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ALEXANDRE BORGES',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_10',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202610_180',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ALYSSON NORIYUKI KAJISHIMA',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_08',cp:'N',ativ:'CIR',val:172.9},
+      {id:'fa_nipo_202610_181',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ANDREA ANTONIA DE CASTRO',data:'2026-03-18',mes:'2026-03',pid:'',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202610_182',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ANGELA SILVA DOS SANTOS',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_09',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202610_183',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ARGELIA AHAMAD MOURAD',data:'2026-07-27',mes:'2026-07',pid:'p_n0727_01',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202610_184',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'CLEIDE GOMES LIMA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_12',cp:'N',ativ:'CIR',val:342.17},
+      {id:'fa_nipo_202610_185',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'FABIANA ALANIS MORENO',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_08',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202610_186',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'FABIANO BERNARDO DE BRITO',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_11',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202610_187',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GERSON COLELLA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_10',cp:'N',ativ:'CIR',val:327.87},
+      {id:'fa_nipo_202610_188',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GILBERTO GALANO',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_07',cp:'N',ativ:'CIR',val:218.32},
+      {id:'fa_nipo_202610_189',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GILSON NEVES DE OLIVEIRA',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_08',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202610_190',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GRACIANA DA CUNHA',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_08',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202610_191',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'IVETY KIYOMI TANAKA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_10',cp:'N',ativ:'CIR',val:311.58},
+      {id:'fa_nipo_202610_192',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'JERFFSON SOUZA DOS',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_13',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202610_193',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'JOSIVANIA SOARES DE LIMA',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_06',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202610_194',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUCIMARA CASTILHO DE',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_11',cp:'N',ativ:'CIR',val:218.4},
+      {id:'fa_nipo_202610_195',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUZINETE GUILHERME DE LIMA',data:'2026-06-24',mes:'2026-06',pid:'p_n0624_04',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202610_196',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARCIA HIROMI ITO',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_10',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202610_197',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MIRIAM DE SOUZA OLIVEIRA',data:'2026-07-27',mes:'2026-07',pid:'p_n0727_03',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202610_198',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'RAINER LOURENCO',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_09',cp:'N',ativ:'CIR',val:218.32},
+      {id:'fa_nipo_202610_199',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SILVIA PONTES FIGUEIREDO',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_12',cp:'N',ativ:'CIR',val:118.15},
+      {id:'fa_nipo_202610_200',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SUELI DE SOUZA MARIANO',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_13',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202610_201',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SUSANA CRISTINA CHIQUITO',data:'2026-08-03',mes:'2026-08',pid:'p_n0801_11',cp:'N',ativ:'CIR',val:109.16},
+      {id:'fa_nipo_202610_202',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'YARA DA SILVA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_09',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202610_203',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'AUGUSTO CAZELLA',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_04',cp:'N',ativ:'CIR',val:130.99},
+      {id:'fa_nipo_202610_204',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'IVETY KIYOMI TANAKA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_10',cp:'N',ativ:'CIR',val:218.45},
+      {id:'fa_nipo_202610_205',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MATHEUS MOREIRA BARRIOS',data:'2026-07-24',mes:'2026-07',pid:'p_n0725_04',cp:'N',ativ:'CIR',val:40.32},
+      {id:'fa_nipo_202610_206',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'PATRICIA ANTUNES DE',data:'2026-08-10',mes:'2026-08',pid:'p_n0811_01',cp:'N',ativ:'CIR',val:130.99},
+      {id:'fa_nipo_202610_207',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SOLANGE SOUZA DOS SANTOS',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_15',cp:'N',ativ:'CIR',val:80.64},
+      {id:'fa_nipo_202610_208',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ALYSSON NORIYUKI KAJISHIMA',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_08',cp:'N',ativ:'CIR',val:127.68},
+      {id:'fa_nipo_202610_209',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ANDREA ANTONIA DE CASTRO',data:'2026-03-18',mes:'2026-03',pid:'',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202610_210',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ANGELA SILVA DOS SANTOS',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_09',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202610_211',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GERSON COLELLA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_10',cp:'N',ativ:'CIR',val:465.86},
+      {id:'fa_nipo_202610_212',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GILSON NEVES DE OLIVEIRA',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_08',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202610_213',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ISABEL FRANCO VIDAL',data:'2026-07-21',mes:'2026-07',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202610_214',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'IVETY KIYOMI TANAKA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_10',cp:'N',ativ:'CIR',val:442.65},
+      {id:'fa_nipo_202610_215',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'JOSE ROBERTO DOS SANTOS',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_01',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202610_216',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'JUCI MARIANO DE QUEIROZ',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_01',cp:'N',ativ:'CIR',val:465.86},
+      {id:'fa_nipo_202610_217',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LEANDRA LUCIA',data:'2026-08-11',mes:'2026-08',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202610_218',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LIDIANE CRISTINA DA SILVA',data:'2026-05-02',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202610_219',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LIDIANE FERREIRA BONFIM',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_03',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202610_220',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LILIANE ALVES BRUNETO',data:'2026-03-07',mes:'2026-03',pid:'',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202610_221',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUANY BARBOSA SANTOS',data:'2026-07-28',mes:'2026-07',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202610_222',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUCIMARA CASTILHO DE',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_11',cp:'N',ativ:'CIR',val:161.28},
+      {id:'fa_nipo_202610_223',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUDMILA MIRANDA BRITO DA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_08',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202610_224',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUZINETE GUILHERME DE LIMA',data:'2026-06-24',mes:'2026-06',pid:'p_n0624_04',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202610_225',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARA DOS SANTOS SILVA',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_01',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202610_226',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARCIA HIROMI ITO',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_10',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202610_227',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA DA GRACA BOUCOS',data:'2026-03-04',mes:'2026-03',pid:'',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202610_228',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA DE FATIMA GONSALO DE',data:'2026-07-25',mes:'2026-07',pid:'p_n0725_06',cp:'N',ativ:'CIR',val:127.68},
+      {id:'fa_nipo_202610_229',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA JOSE ALVES CORDEIRO',data:'2026-07-25',mes:'2026-07',pid:'p_n0725_05',cp:'N',ativ:'CIR',val:161.28},
+      {id:'fa_nipo_202610_230',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARISA FERREIRA KASSAHARA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_05',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202610_231',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MATHEUS DE SOUZA',data:'2026-07-25',mes:'2026-07',pid:'p_n0725_02',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202610_232',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'NEIDE MARIA DE OLIVEIRA',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_05',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202610_233',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'PATRICIA ANTUNES DE',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_01',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202610_234',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'RICARDO IGNACIO',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_09',cp:'N',ativ:'CIR',val:285.01},
+      {id:'fa_nipo_202610_235',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ROSANGELA DE OLIEIRA',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_05',cp:'N',ativ:'CIR',val:161.28},
+      {id:'fa_nipo_202610_236',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ROSEMEIRE PEREIRA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_01',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202610_237',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SILVANI DE OLIVEIRA JORDAO',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_08',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202610_238',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SIRLEI RODRIGUES DO',data:'2026-07-28',mes:'2026-07',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202610_239',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'TARCILA MARIA DIOGO',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_07',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202610_240',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'THAIS MARTINS GOMES',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_05',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202610_241',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ULISSES WALTER BRUNETO',data:'2026-05-09',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:124.32},
+      {id:'fa_nipo_202610_242',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'VALMIR PEREIRA DE OLIVEIRA',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_09',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202610_243',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ALYSSON NORIYUKI KAJISHIMA',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_08',cp:'N',ativ:'CIR',val:159.6},
+      {id:'fa_nipo_202610_244',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ANDREA ANTONIA DE CASTRO',data:'2026-03-18',mes:'2026-03',pid:'',cp:'N',ativ:'CIR',val:155.4},
+      {id:'fa_nipo_202610_245',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'FABIO OLIVEIRA DE LIMA',data:'2026-08-01',mes:'2026-08',pid:'',cp:'N',ativ:'AUX',val:47.88},
+      {id:'fa_nipo_202610_246',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GILSON NEVES DE OLIVEIRA',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_08',cp:'N',ativ:'CIR',val:155.4},
+      {id:'fa_nipo_202610_247',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ISABEL FRANCO VIDAL',data:'2026-07-21',mes:'2026-07',pid:'',cp:'N',ativ:'AUX',val:47.88},
+      {id:'fa_nipo_202610_248',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'IVETY KIYOMI TANAKA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_10',cp:'N',ativ:'CIR',val:590.28},
+      {id:'fa_nipo_202610_249',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUCIMARA CASTILHO DE',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_11',cp:'N',ativ:'CIR',val:201.6},
+      {id:'fa_nipo_202610_250',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA MADALENA LAMAS',data:'2026-08-04',mes:'2026-08',pid:'',cp:'N',ativ:'AUX',val:47.88},
+      {id:'fa_nipo_202610_251',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'RICARDO IGNACIO',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_09',cp:'N',ativ:'CIR',val:399.01},
+      {id:'fa_nipo_202610_252',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SUSANA CRISTINA CHIQUITO',data:'2026-08-03',mes:'2026-08',pid:'p_n0801_11',cp:'N',ativ:'CIR',val:432.17},
+      {id:'fa_nipo_202610_253',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'YARA DA SILVA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_09',cp:'N',ativ:'CIR',val:219.63},
+      {id:'fa_nipo_202610_254',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'EMERSON DE LIMA DIAS',data:'2026-08-03',mes:'2026-08',pid:'p_n0804_16',cp:'N',ativ:'CIR',val:222.04},
+      {id:'fa_nipo_202610_255',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ADRIANA CAPISTRANO',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_02',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_256',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GILBERTO GALANO',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_07',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_257',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'KELLY CRISTINA MAXIMO DE',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_03',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_258',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LEANDRO APARECIDO IZAIAS',data:'2026-07-25',mes:'2026-07',pid:'p_n0725_03',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_259',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LIDIANE FERREIRA BONFIM',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_03',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202610_260',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LILIANE GONCALVES',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_02',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_261',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUCELENI EUZEBIO MENDES',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_02',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_262',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUCIMARA CASTILHO DE',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_11',cp:'N',ativ:'CIR',val:77.85},
+      {id:'fa_nipo_202610_263',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MACSUARA DE OLIVEIRA',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_04',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_264',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MANOEL PEDRO DA SILVA',data:'2026-07-25',mes:'2026-07',pid:'p_n0725_01',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_265',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARA DOS SANTOS SILVA',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_01',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202610_266',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARCOS AUGUSTO FERREIRA',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_06',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_267',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA JOSE ALVES CORDEIRO',data:'2026-07-25',mes:'2026-07',pid:'p_n0725_05',cp:'N',ativ:'CIR',val:77.85},
+      {id:'fa_nipo_202610_268',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARISA FERREIRA KASSAHARA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_05',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202610_269',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MAURO JANUCCI',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_01',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202610_270',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ROSANGELA DE OLIEIRA',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_05',cp:'N',ativ:'CIR',val:77.85},
+      {id:'fa_nipo_202610_271',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ROSEMEIRE PEREIRA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_01',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202610_272',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SILVANI DE OLIVEIRA JORDAO',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_08',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202610_273',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SUSANA CRISTINA CHIQUITO',data:'2026-08-03',mes:'2026-08',pid:'p_n0801_11',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202610_274',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'TARCILA MARIA DIOGO',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_07',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202610_275',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SUSANA CRISTINA CHIQUITO',data:'2026-08-03',mes:'2026-08',pid:'p_n0801_11',cp:'N',ativ:'CIR',val:668.47},
+      {id:'fa_nipo_202610_276',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ADILEIDE BASTOS MOREIRA',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_06',cp:'N',ativ:'CIR',val:267.53},
+      {id:'fa_nipo_202610_277',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ALINE MENDONCA DOS',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_03',cp:'N',ativ:'CIR',val:267.53},
+      {id:'fa_nipo_202610_278',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ALYSSON NORIYUKI KAJISHIMA',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_08',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202610_279',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ANDREA ANTONIA DE CASTRO',data:'2026-03-18',mes:'2026-03',pid:'',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_280',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ANGELA SILVA DOS SANTOS',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_09',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_281',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ARGELIA AHAMAD MOURAD',data:'2026-07-27',mes:'2026-07',pid:'p_n0727_01',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202610_282',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'CAMILA EMY GOTO',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_02',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_283',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'CARLOS EDUARDO RAMOS',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_08',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202610_284',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'CLEIDE GOMES LIMA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_12',cp:'N',ativ:'CIR',val:279.2},
+      {id:'fa_nipo_202610_285',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'EDNAIDE GUEDES DA SILVA',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_03',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_286',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ELISANGELA BATISTA DOS',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_07',cp:'N',ativ:'CIR',val:267.53},
+      {id:'fa_nipo_202610_287',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'FABIANO BERNARDO DE BRITO',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_11',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_288',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'FRANCISCO JEAN MENDES DE',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_06',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_289',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GILSON NEVES DE OLIVEIRA',data:'2026-06-20',mes:'2026-06',pid:'p_n0620_08',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_290',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GRACIANA DA CUNHA',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_08',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_291',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'GUILHERME HENRIQUE BRITTO',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_06',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_292',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'JERFFSON SOUZA DOS',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_13',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_293',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'JOSE ROBERTO DOS SANTOS',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_01',cp:'N',ativ:'CIR',val:80.29},
+      {id:'fa_nipo_202610_294',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'JOSIVANIA SOARES DE LIMA',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_06',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_295',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LIDIANE CRISTINA DA SILVA',data:'2026-05-02',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_296',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LILIANE ALVES BRUNETO',data:'2026-03-07',mes:'2026-03',pid:'',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_297',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUDMILA MIRANDA BRITO DA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_08',cp:'N',ativ:'CIR',val:80.77},
+      {id:'fa_nipo_202610_298',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'LUZINETE GUILHERME DE LIMA',data:'2026-06-24',mes:'2026-06',pid:'p_n0624_04',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_299',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARCIA HIROMI ITO',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_10',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_300',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA CLEIDIANA DE ARAUJO',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_06',cp:'N',ativ:'CIR',val:279.2},
+      {id:'fa_nipo_202610_301',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA DA GRACA BOUCOS',data:'2026-03-04',mes:'2026-03',pid:'',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_302',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA DE FATIMA GONSALO DE',data:'2026-07-25',mes:'2026-07',pid:'p_n0725_06',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202610_303',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA DE FATIMA ROSA DE',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_02',cp:'N',ativ:'CIR',val:66.16},
+      {id:'fa_nipo_202610_304',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MARIA EUNICE PEREIRA ONO',data:'2026-07-21',mes:'2026-07',pid:'p_n0721_03',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_305',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'MATHEUS DE SOUZA',data:'2026-07-25',mes:'2026-07',pid:'p_n0725_02',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_306',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'NEIDE MARIA DE OLIVEIRA',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_05',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_307',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'PAMELA DOS SANTOS MORAIS',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_03',cp:'N',ativ:'CIR',val:267.53},
+      {id:'fa_nipo_202610_308',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SANDRA CASSIA MOTA DE',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_04',cp:'N',ativ:'CIR',val:279.2},
+      {id:'fa_nipo_202610_309',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'SONIA APARECIDA SALUTE',data:'2026-06-17',mes:'2026-06',pid:'p_n0617_03',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_310',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'THAIS MARTINS GOMES',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_05',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_311',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'THATIANE DE ALMEIDA COSTA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_09',cp:'N',ativ:'CIR',val:279.2},
+      {id:'fa_nipo_202610_312',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'ULISSES WALTER BRUNETO',data:'2026-05-09',mes:'2026-05',pid:'',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202610_313',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'VALMIR PEREIRA DE OLIVEIRA',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_09',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_314',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'WAGNER CANDIDO DE',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_04',cp:'N',ativ:'CIR',val:80.29},
+      {id:'fa_nipo_202610_315',svc:'nipo',caixa:'2026-10',rep:'92890',nome:'YARA DA SILVA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_09',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202610_316',svc:'nipo',caixa:'2026-10',rep:'92891',nome:'ALEXANDRE SILVA FERREIRA',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_09',cp:'N',ativ:'CIR',val:280.0},
+      {id:'fa_nipo_202610_317',svc:'nipo',caixa:'2026-10',rep:'92891',nome:'ALEXANDRE SILVA FERREIRA',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_09',cp:'N',ativ:'CIR',val:175.0},
+      {id:'fa_nipo_202610_318',svc:'nipo',caixa:'2026-10',rep:'92891',nome:'DHIOGO FREITAS DINIZ',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_04',cp:'N',ativ:'CIR',val:175.0},
+      {id:'fa_nipo_202610_319',svc:'nipo',caixa:'2026-10',rep:'92891',nome:'ALEXANDRE SILVA FERREIRA',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_09',cp:'N',ativ:'CIR',val:308.0},
+      {id:'fa_nipo_202610_320',svc:'nipo',caixa:'2026-10',rep:'92900',nome:'UILIAM ROBERTO ESTEVAM',data:'2026-01-05',mes:'2026-01',pid:'',cp:'G',ativ:'CIR',val:-163.8},
+      {id:'fa_nipo_202610_321',svc:'nipo',caixa:'2026-10',rep:'92900',nome:'ALVARO JOSE BASILIO',data:'2026-01-21',mes:'2026-01',pid:'',cp:'G',ativ:'CIR',val:-87.84},
+      {id:'fa_nipo_202611_001',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ALEDSON VITOR FELIPE',data:'2026-09-29',mes:'2026-09',pid:'p_n0929_11',cp:'N',ativ:'CIR',val:218.4},
+      {id:'fa_nipo_202611_002',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'AURELUZA FERREIRA DA SILVA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_09',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202611_003',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'CAMILLA COIM LOPES',data:'2026-09-15',mes:'2026-09',pid:'p_n0915_10',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202611_004',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'CARLA SILVA VICENTE',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_08',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202611_005',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'CELIA REGINA DE BARROS',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_09',cp:'N',ativ:'CIR',val:319.47},
+      {id:'fa_nipo_202611_006',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'CRISTINA FERREIRA DE',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_11',cp:'N',ativ:'CIR',val:319.47},
+      {id:'fa_nipo_202611_007',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ELIANE ANDRADE DE',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_13',cp:'N',ativ:'CIR',val:172.9},
+      {id:'fa_nipo_202611_008',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'GENILSON BARBOSA DOS',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_10',cp:'N',ativ:'CIR',val:152.82},
+      {id:'fa_nipo_202611_009',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ISABEL VIEIRA FRANCO',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_12',cp:'N',ativ:'CIR',val:133.0},
+      {id:'fa_nipo_202611_010',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'JOSE DOMINGOS DA SILVA',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_11',cp:'N',ativ:'CIR',val:109.16},
+      {id:'fa_nipo_202611_011',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'JOSE OVIDIO CORREIA',data:'2026-09-22',mes:'2026-09',pid:'p_n0922_08',cp:'N',ativ:'CIR',val:319.47},
+      {id:'fa_nipo_202611_012',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'KELLY REGINA PEREIRA DOS',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_07',cp:'N',ativ:'CIR',val:109.16},
+      {id:'fa_nipo_202611_013',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'KENJIRO IWAYAMA',data:'2026-08-17',mes:'2026-08',pid:'p_n0818_02',cp:'N',ativ:'CIR',val:109.2},
+      {id:'fa_nipo_202611_014',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'LEVI PACHECO CORDEIRO',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_10',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202611_015',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARIA DE LOURDES CSEIMAN',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_07',cp:'N',ativ:'CIR',val:311.58},
+      {id:'fa_nipo_202611_016',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARIO MASSAMI ARAI',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_14',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202611_017',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MASSAE TANAKA',data:'2026-09-15',mes:'2026-09',pid:'p_n0915_08',cp:'N',ativ:'CIR',val:319.47},
+      {id:'fa_nipo_202611_018',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'NAYARA MARCIANO MENDRONI',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_11',cp:'N',ativ:'CIR',val:139.82},
+      {id:'fa_nipo_202611_019',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SILVANA DE SIQUEIRA PEREIRA',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_10',cp:'N',ativ:'CIR',val:168.35},
+      {id:'fa_nipo_202611_020',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SILVIA REGINA MORAES DE',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_13',cp:'N',ativ:'CIR',val:109.2},
+      {id:'fa_nipo_202611_021',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SIMONE GOMES DA SILVA',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_12',cp:'N',ativ:'CIR',val:218.32},
+      {id:'fa_nipo_202611_022',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SIULEI LUZIA CANDIDO DOS',data:'2026-07-27',mes:'2026-07',pid:'p_n0727_02',cp:'N',ativ:'CIR',val:319.47},
+      {id:'fa_nipo_202611_023',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ANGELO BIAGIO MATRELLA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_13',cp:'N',ativ:'CIR',val:65.52},
+      {id:'fa_nipo_202611_024',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'IZABELLE DA SILVA NEVES CEU',data:'2026-08-31',mes:'2026-09',pid:'p_n0901_01',cp:'N',ativ:'CIR',val:63.84},
+      {id:'fa_nipo_202611_025',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'JOSE CARLOS GRACIANO',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_05',cp:'N',ativ:'CIR',val:80.64},
+      {id:'fa_nipo_202611_026',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARIA DE LOURDES CSEIMAN',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_07',cp:'N',ativ:'CIR',val:218.45},
+      {id:'fa_nipo_202611_027',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'AILTON DO NASCIMENTO',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_05',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202611_028',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ANA PAULA LUZ FERREIRA DO',data:'2026-09-29',mes:'2026-09',pid:'p_n0929_02',cp:'N',ativ:'CIR',val:161.28},
+      {id:'fa_nipo_202611_029',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'CARLA SILVA VICENTE',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_08',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202611_030',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'EDNES OLIVEIRA FERNANDES',data:'2026-09-01',mes:'2026-09',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202611_031',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'FUJIE SAKATA',data:'2026-08-01',mes:'2026-08',pid:'p_n0801_02',cp:'N',ativ:'CIR',val:619.26},
+      {id:'fa_nipo_202611_032',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'GENILSON BARBOSA DOS',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_10',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202611_033',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ISABEL VIEIRA FRANCO',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_12',cp:'N',ativ:'CIR',val:127.68},
+      {id:'fa_nipo_202611_034',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ISABELA DOS SANTOS LOPES',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_01',cp:'N',ativ:'CIR',val:461.26},
+      {id:'fa_nipo_202611_035',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'JOSE DOMINGOS DA SILVA',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_11',cp:'N',ativ:'CIR',val:322.88},
+      {id:'fa_nipo_202611_036',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'KATIA CRISTIANE HANNICKEL',data:'2026-09-22',mes:'2026-09',pid:'p_n0922_03',cp:'N',ativ:'CIR',val:175.69},
+      {id:'fa_nipo_202611_037',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARIA DE LOURDES CSEIMAN',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_07',cp:'N',ativ:'CIR',val:442.65},
+      {id:'fa_nipo_202611_038',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARIA JOSE DA SILVA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_08',cp:'N',ativ:'CIR',val:80.64},
+      {id:'fa_nipo_202611_039',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'NATHALY FABIANA',data:'2026-09-01',mes:'2026-09',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202611_040',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'RIVAN LOURENCO BEZERRA',data:'2026-09-15',mes:'2026-09',pid:'p_n0915_05',cp:'N',ativ:'CIR',val:486.21},
+      {id:'fa_nipo_202611_041',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SILVIA REGINA MORAES DE',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_13',cp:'N',ativ:'CIR',val:80.64},
+      {id:'fa_nipo_202611_042',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SIULEI LUZIA CANDIDO DOS',data:'2026-07-27',mes:'2026-07',pid:'p_n0727_02',cp:'N',ativ:'CIR',val:408.23},
+      {id:'fa_nipo_202611_043',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'TATIANE CRISTINA ALVES',data:'2026-09-01',mes:'2026-09',pid:'',cp:'N',ativ:'AUX',val:38.3},
+      {id:'fa_nipo_202611_044',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ALEDSON VITOR FELIPE',data:'2026-09-29',mes:'2026-09',pid:'p_n0929_11',cp:'N',ativ:'CIR',val:201.6},
+      {id:'fa_nipo_202611_045',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'AURELUZA FERREIRA DA SILVA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_09',cp:'N',ativ:'CIR',val:159.6},
+      {id:'fa_nipo_202611_046',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'CAMILLA COIM LOPES',data:'2026-09-15',mes:'2026-09',pid:'p_n0915_10',cp:'N',ativ:'CIR',val:159.6},
+      {id:'fa_nipo_202611_047',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'GABRIELA FERREIRA ALVES DE',data:'2026-09-15',mes:'2026-09',pid:'',cp:'N',ativ:'AUX',val:46.62},
+      {id:'fa_nipo_202611_048',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'JOSE DOMINGOS DA SILVA',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_11',cp:'N',ativ:'CIR',val:617.39},
+      {id:'fa_nipo_202611_049',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'KELLY REGINA PEREIRA DOS',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_07',cp:'N',ativ:'CIR',val:617.39},
+      {id:'fa_nipo_202611_050',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'LEVI PACHECO CORDEIRO',data:'2026-07-15',mes:'2026-07',pid:'p_n0715_10',cp:'N',ativ:'CIR',val:155.4},
+      {id:'fa_nipo_202611_051',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARIA DE LOURDES CSEIMAN',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_07',cp:'N',ativ:'CIR',val:590.28},
+      {id:'fa_nipo_202611_052',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARIO MASSAMI ARAI',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_14',cp:'N',ativ:'CIR',val:155.4},
+      {id:'fa_nipo_202611_053',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'NAYARA MARCIANO MENDRONI',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_11',cp:'N',ativ:'CIR',val:219.63},
+      {id:'fa_nipo_202611_054',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'PAULO CALCADA FILHO',data:'2026-09-01',mes:'2026-09',pid:'',cp:'N',ativ:'AUX',val:46.62},
+      {id:'fa_nipo_202611_055',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SILVANA DE SIQUEIRA PEREIRA',data:'2026-07-28',mes:'2026-07',pid:'p_n0728_10',cp:'N',ativ:'CIR',val:155.4},
+      {id:'fa_nipo_202611_056',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SIULEI LUZIA CANDIDO DOS',data:'2026-07-27',mes:'2026-07',pid:'p_n0727_02',cp:'N',ativ:'CIR',val:501.58},
+      {id:'fa_nipo_202611_057',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'JOSE CARLOS GRACIANO',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_05',cp:'N',ativ:'CIR',val:114.24},
+      {id:'fa_nipo_202611_058',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'AILTON DO NASCIMENTO',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_05',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202611_059',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ANA PAULA LUZ FERREIRA DO',data:'2026-09-29',mes:'2026-09',pid:'p_n0929_02',cp:'N',ativ:'CIR',val:77.85},
+      {id:'fa_nipo_202611_060',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'GENILSON BARBOSA DOS',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_10',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202611_061',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'GLEISSON DOS SANTOS',data:'2026-09-29',mes:'2026-09',pid:'p_n0929_01',cp:'N',ativ:'CIR',val:77.85},
+      {id:'fa_nipo_202611_062',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ISABELA DOS SANTOS LOPES',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_01',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202611_063',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'JOSE DOMINGOS DA SILVA',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_11',cp:'N',ativ:'CIR',val:72.04},
+      {id:'fa_nipo_202611_064',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'JULIANA FERNANDES NARCIZO',data:'2026-09-15',mes:'2026-09',pid:'p_n0915_01',cp:'N',ativ:'CIR',val:77.85},
+      {id:'fa_nipo_202611_065',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'KELLY REGINA PEREIRA DOS',data:'2026-08-18',mes:'2026-08',pid:'p_n0818_07',cp:'N',ativ:'CIR',val:100.85},
+      {id:'fa_nipo_202611_066',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MASSAE TANAKA',data:'2026-09-15',mes:'2026-09',pid:'p_n0915_08',cp:'N',ativ:'CIR',val:265.13},
+      {id:'fa_nipo_202611_067',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SANDRA MARIA MATIAS DE',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_04',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202611_068',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SIMONE GOMES DA SILVA',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_12',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202611_069',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SIULEI LUZIA CANDIDO DOS',data:'2026-07-27',mes:'2026-07',pid:'p_n0727_02',cp:'N',ativ:'CIR',val:265.13},
+      {id:'fa_nipo_202611_070',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'THIAGO DE MORAES BEZERRA',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_06',cp:'N',ativ:'CIR',val:265.13},
+      {id:'fa_nipo_202611_071',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'VERONICA CAVALCANTI DO N',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_02',cp:'N',ativ:'CIR',val:144.07},
+      {id:'fa_nipo_202611_072',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ANIELTON ROCHA DOS SANTOS',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_05',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202611_073',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ARIANE FONTES DE ALMEIDA',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_07',cp:'N',ativ:'CIR',val:279.2},
+      {id:'fa_nipo_202611_074',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ATSUSHI ROBERTO UEHARA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_10',cp:'N',ativ:'CIR',val:80.29},
+      {id:'fa_nipo_202611_075',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'AURELUZA FERREIRA DA SILVA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_09',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202611_076',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'CARLA SILVA VICENTE',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_08',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202611_077',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ELIANE ANDRADE DE',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_13',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202611_078',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ERIKA APARECIDA DA SILVA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_04',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202611_079',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'FLAVIO TAVARES DA SILVA',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_04',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202611_080',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'INEZ DE BARROS CAETANO',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_05',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202611_081',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'ISABEL VIEIRA FRANCO',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_12',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202611_082',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'JOSE HENRIQUE CUSTODIO',data:'2026-08-11',mes:'2026-08',pid:'p_n0811_03',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202611_083',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'KARINA SOUSA DE OLIVEIRA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_03',cp:'N',ativ:'CIR',val:82.46},
+      {id:'fa_nipo_202611_084',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'KATIA CRISTIANE HANNICKEL',data:'2026-09-22',mes:'2026-09',pid:'p_n0922_03',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202611_085',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'KYVIA BORGES FRANZINI',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_03',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202611_086',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARCELO GONCALVES',data:'2026-09-15',mes:'2026-09',pid:'p_n0915_06',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202611_087',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARCIA NARCISO DA SILVA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_02',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202611_088',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARCIO ADRIANO REIS',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_01',cp:'N',ativ:'CIR',val:78.3},
+      {id:'fa_nipo_202611_089',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARGARETE IMPELLIZZERI',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_06',cp:'N',ativ:'CIR',val:192.28},
+      {id:'fa_nipo_202611_090',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'MARIA JOSE DA SILVA',data:'2026-09-08',mes:'2026-09',pid:'p_n0908_08',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202611_091',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'SILVIA REGINA MORAES DE',data:'2026-08-25',mes:'2026-08',pid:'p_n0825_13',cp:'N',ativ:'CIR',val:108.5},
+      {id:'fa_nipo_202611_092',svc:'nipo',caixa:'2026-11',rep:'93400',nome:'THIAGO DA SILVA PEREIRA',data:'2026-08-04',mes:'2026-08',pid:'p_n0804_01',cp:'N',ativ:'CIR',val:179.57},
+      {id:'fa_nipo_202611_093',svc:'nipo',caixa:'2026-11',rep:'93436',nome:'SEBASTIAO DO PRADO',data:'2026-09-29',mes:'2026-09',pid:'p_n0929_10',cp:'N',ativ:'CIR',val:280.0},
+      {id:'fa_nipo_202611_094',svc:'nipo',caixa:'2026-11',rep:'93436',nome:'IRIS WALDETI DA SILVA',data:'2026-09-22',mes:'2026-09',pid:'p_n0922_05',cp:'N',ativ:'CIR',val:175.0},
+      {id:'fa_nipo_202611_095',svc:'nipo',caixa:'2026-11',rep:'93436',nome:'JAMILE DOS SANTOS RIBEIRO',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_02',cp:'N',ativ:'CIR',val:175.0},
+      {id:'fa_nipo_202611_096',svc:'nipo',caixa:'2026-11',rep:'93436',nome:'IRIS WALDETI DA SILVA',data:'2026-09-22',mes:'2026-09',pid:'p_n0922_05',cp:'N',ativ:'CIR',val:308.0},
+      {id:'fa_nipo_202611_097',svc:'nipo',caixa:'2026-11',rep:'93436',nome:'JAMILE DOS SANTOS RIBEIRO',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_02',cp:'N',ativ:'CIR',val:308.0},
+    ],
+    faturadosCaixa: {
+      nipo: {'2026-08':{bruto:21065.46,liq:19770},'2026-09':{bruto:10814.63,liq:10150},'2026-10':{bruto:25637.29,liq:24060},'2026-11':{bruto:18498.22,liq:17360.58,prev:true}}
+    },
+    naoFat: [],
     recebimentos: [
       {id:'rc_alpha_202606_202608',grupo:'alpha',caixa:'2026-08',comp:'2026-06',valor:5400,obs:''},
       {id:'rc_alpha_202607_202609',grupo:'alpha',caixa:'2026-09',comp:'2026-07',valor:3740,obs:''},
@@ -1832,11 +2388,9 @@ function defaultDb() {
       {id:'rc_mi_202606_202608',grupo:'mi',caixa:'2026-08',comp:'2026-06',valor:16303,obs:''},
       {id:'rc_mi_202607_202609',grupo:'mi',caixa:'2026-09',comp:'2026-07',valor:9167,obs:''},
       {id:'rc_mi_202607_202610',grupo:'mi',caixa:'2026-10',comp:'2026-07',valor:2495,obs:''},
-      {id:'rc_nipo_202606_202608',grupo:'nipo',caixa:'2026-08',comp:'2026-06',valor:19770,obs:''},
-      {id:'rc_nipo_202607_202609',grupo:'nipo',caixa:'2026-09',comp:'2026-07',valor:10150,obs:''},
-      {id:'rc_nipo_202608_202610',grupo:'nipo',caixa:'2026-10',comp:'2026-08',valor:24060,obs:''},
       {id:'rc_analia_202606_202609',grupo:'analia',caixa:'2026-09',comp:'2026-06',valor:3472,obs:''},
       {id:'rc_analia_202607_202610',grupo:'analia',caixa:'2026-10',comp:'2026-07',valor:8600,obs:''},
+      {id:'rc_hvm_202609_202611',grupo:'hvm',caixa:'2026-11',comp:'2026-09',valor:35653.62,obs:'1º pgto acumulado jul→21/09 · bruto 37.990,00'},
       {id:'rc_luz_202607_202609',grupo:'luz',caixa:'2026-09',comp:'2026-07',valor:4000,obs:''},
       {id:'rc_luz_202608_202610',grupo:'luz',caixa:'2026-10',comp:'2026-08',valor:13100,obs:''},
     ],
@@ -2229,25 +2783,51 @@ const FIN_GRUPOS = [
   {id:'mi',     nome:'SL Morumbi/Itaim',  svcs:['sl_morumbi','sl_itaim'],   delay:2, variavel:true},
   {id:'nipo',   nome:'NIPO',              svcs:['nipo'],                    delay:2, variavel:true},
   {id:'analia', nome:'SL Anália',         svcs:['sl_analia'],               delay:3},
-  {id:'luz',    nome:'LUZ',               svcs:['luz'],                     delay:2, variavel:true},
+  {id:'luz',    nome:'LUZ',               svcs:['luz'],                     delay:2},
   {id:'hvm',    nome:'HVM',               svcs:['hvm'],                     delay:1}
 ];
 const FIN_INICIO = '2026-06'; // primeira competência com agendas no sistema
 function finDelay(g, comp) { return g.id === 'mi' && comp >= '2026-07' ? 3 : g.delay; }
-// HVM: ciclos de 21 a 20, pago no mês seguinte ao fim do ciclo. 1º pagamento acumulado: jul até 21/10/2026 (ciclo "2026-10").
+// HVM: ciclos de 22 a 21/20, pago no mês seguinte ao fim do ciclo. 1º pagamento acumulado: jul até 21/09/2026 (ciclo "2026-09"); 2º: 22/09 a 20/10 (ciclo "2026-10").
 function finKey(g, a) {
   if (g.id !== 'hvm') return a.comp;
   const d = a.data || '';
-  if (d <= '2026-10-21') return '2026-10';
+  if (d <= '2026-09-21') return '2026-09';
   const [y, m, dd] = d.split('-').map(Number);
   return dd >= 21 ? addMes(y + '-' + String(m).padStart(2, '0'), 1) : d.slice(0, 7);
 }
 function finLabel(g, key) {
   if (g.id !== 'hvm') return fmtM(key);
-  if (key === '2026-10') return 'jul → 20/out (1º pgto acumulado)';
+  if (key === '2026-09') return 'jul → 21/set (1º pgto acumulado)';
+  if (key === '2026-10') return '22/set → 20/out';
   return '21/' + fmtM(addMes(key, -1)).slice(0, 3) + ' → 20/' + fmtM(key).slice(0, 3);
 }
 function addMes(ym, n) { const [y,m] = ym.split('-').map(Number); const d = new Date(y, m-1+n, 1); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+function fatFator(svc, caixa) { const f = ((db.faturadosCaixa || {})[svc] || {})[caixa]; return f && f.bruto ? f.liq / f.bruto : 1; }
+function fatInfo(svc, c) {
+  const fs = (db.faturados || []).filter(f => f.svc === svc && f.mes === c);
+  const isPrev = f => !!(((db.faturadosCaixa || {})[svc] || {})[f.caixa] || {}).prev;
+  const liq = fs.filter(f => !isPrev(f)).reduce((t, f) => t + f.val * fatFator(svc, f.caixa), 0);
+  const prevLiq = fs.filter(isPrev).reduce((t, f) => t + f.val * fatFator(svc, f.caixa), 0);
+  const pagos = new Set(fs.map(f => f.pid).filter(Boolean));
+  const nf = new Set(db.naoFat || []);
+  const pac = db.pacientes.filter(p => p && p.hospId === svc && (p.dataAtend || '').slice(0, 7) === c);
+  const pend = pac.filter(p => !pagos.has(p.id) && !nf.has(p.id));
+  return { fs, liq, prevLiq, pac, pend, nPagos: pac.filter(p => pagos.has(p.id)).length };
+}
+function toggleNaoFat(pid) {
+  if (!Array.isArray(db.naoFat)) db.naoFat = [];
+  const i = db.naoFat.indexOf(pid); if (i >= 0) db.naoFat.splice(i, 1); else db.naoFat.push(pid);
+  saveDb(); renderAll();
+}
+function verPend(svc, c) {
+  const i = fatInfo(svc, c);
+  if (!i.pend.length) return alert('Nenhum pendente.');
+  const lst = i.pend.map((p, k) => `${k + 1}) ${fmtD(p.dataAtend)} · ${p.nome} (${p.conv || '—'}) · ${p.proc}`).join('\n');
+  const r = prompt('Pendentes de ' + fmtM(c) + ':\n\n' + lst + '\n\nDigite o número para marcar como NÃO FATURÁVEL (glosa/cortesia), ou cancele:');
+  const n = parseInt(r, 10);
+  if (n >= 1 && n <= i.pend.length) toggleNaoFat(i.pend[n - 1].id);
+}
 function saveRec() {
   const grupo = document.getElementById('rec-grupo').value;
   const valor = parseFloat(document.getElementById('rec-valor').value);
@@ -2278,10 +2858,12 @@ function renderFin() {
     keys.forEach(c => {
       const per = ags.filter(a => finKey(g, a) === c).reduce((t, a) => t + (a.periodos || 0), 0);
       if (!per) return;
+      const pp = g.id === 'nipo';
+      const fi = pp ? fatInfo('nipo', c) : null;
       const recs = db.recebimentos.filter(r => r.grupo === g.id && r.comp === c);
-      const tot = recs.reduce((t, r) => t + r.valor, 0);
-      const fechada = tot > 0 && (!g.variavel || db.fechadas.includes(g.id + '|' + c));
-      rows.push({ c, g, per, recs, tot, fechada, prev: addMes(c, finDelay(g, c)) });
+      const tot = pp ? fi.liq : recs.reduce((t, r) => t + r.valor, 0);
+      const fechada = pp ? (tot > 0 && (fi.pend.length === 0 || db.fechadas.includes(g.id + '|' + c))) : tot > 0 && (!g.variavel || db.fechadas.includes(g.id + '|' + c));
+      rows.push({ c, g, per, recs, tot, fechada, fi, prev: addMes(c, finDelay(g, c)) });
     });
   });
   rows.sort((x, y) => y.c.localeCompare(x.c) || FIN_GRUPOS.indexOf(x.g) - FIN_GRUPOS.indexOf(y.g));
@@ -2294,15 +2876,15 @@ function renderFin() {
     el.value = vals.includes(cur) ? cur : '';
     return el.value;
   };
-  const caixas = [...new Set(db.recebimentos.map(r => r.caixa))].sort().reverse();
+  const caixas = [...new Set(db.recebimentos.map(r => r.caixa).concat((db.faturados || []).map(f => f.caixa)))].sort().reverse();
   const fCaixa = fillSel('f-fin-caixa', caixas, v => 'Mês caixa: ' + fmtM(v));
   const fComp = fillSel('f-fin-comp', [...new Set(rows.map(r => r.c))], v => 'Competência: ' + fmtM(v));
   let entrouNoMes = null;
-  if (fCaixa) entrouNoMes = db.recebimentos.filter(r => r.caixa === fCaixa).reduce((t, r) => t + r.valor, 0);
+  if (fCaixa) entrouNoMes = db.recebimentos.filter(r => r.caixa === fCaixa).reduce((t, r) => t + r.valor, 0) + (db.faturados || []).filter(f => f.caixa === fCaixa).reduce((t, f) => t + f.val * fatFator(f.svc, f.caixa), 0);
   for (let i = rows.length - 1; i >= 0; i--) {
     const r = rows[i];
     if (fComp && r.c !== fComp) rows.splice(i, 1);
-    else if (fCaixa && !r.recs.some(x => x.caixa === fCaixa)) rows.splice(i, 1);
+    else if (fCaixa && !r.recs.some(x => x.caixa === fCaixa) && !(r.fi && r.fi.fs.some(f => f.caixa === fCaixa))) rows.splice(i, 1);
   }
   // resumo por serviço (apenas competências com algum recebimento)
   const resumo = FIN_GRUPOS.map(g => {
@@ -2314,6 +2896,22 @@ function renderFin() {
   });
   const tPer = resumo.reduce((t, r) => t + r.per, 0), tTot = resumo.reduce((t, r) => t + r.tot, 0);
   const aguard = rows.filter(r => r.tot === 0).length;
+  // entradas por mês caixa
+  (function () {
+    const m = {};
+    const add = (cx, gid, v, ant) => { m[cx] = m[cx] || {}; m[cx][gid] = (m[cx][gid] || 0) + v; if (ant) m[cx]._ant = (m[cx]._ant || 0) + v; };
+    db.recebimentos.forEach(r => add(r.caixa, r.grupo, r.valor, r.comp < r.caixa && false));
+    (db.faturados || []).forEach(f => { const v = f.val * fatFator(f.svc, f.caixa); add(f.caixa, 'nipo', v, f.mes < FIN_INICIO); });
+    const cxs = Object.keys(m).sort().reverse();
+    const th = document.getElementById('thead-caixa'), tb = document.getElementById('tbody-caixa');
+    if (!th || !tb) return;
+    th.innerHTML = '<tr><th>Mês caixa</th>' + FIN_GRUPOS.map(g => '<th>' + g.nome + '</th>').join('') + '<th>Total</th></tr>';
+    tb.innerHTML = cxs.length ? cxs.map(cx => {
+      const t = FIN_GRUPOS.reduce((a, g) => a + (m[cx][g.id] || 0), 0);
+      const pv = (((db.faturadosCaixa || {}).nipo || {})[cx] || {}).prev;
+      return '<tr><td style="font-weight:500">' + fmtM(cx) + (pv ? ' <span class="badge b-amber">previsto</span>' : '') + '</td>' + FIN_GRUPOS.map(g => '<td>' + (m[cx][g.id] ? fmtV(m[cx][g.id]) : '—') + '</td>').join('') + '<td style="font-weight:500;color:var(--success)">' + fmtV(t) + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">Sem dados</td></tr>';
+  })();
   document.getElementById('fin-metrics').innerHTML = `
     <div class="metric"><div class="metric-label">Total recebido (líq.)</div><div class="metric-value" style="color:var(--success)">${fmtV(tTot)}</div><div class="metric-sub">competências a partir de ${fmtM(FIN_INICIO)}</div></div>
     <div class="metric"><div class="metric-label">Períodos recebidos</div><div class="metric-value">${tPer}</div></div>
@@ -2323,11 +2921,20 @@ function renderFin() {
   document.getElementById('tbody-fin-resumo').innerHTML = resumo.map(r =>
     `<tr><td style="font-weight:500">${r.g.nome}</td><td style="font-size:11px;color:var(--text2)">${r.g.variavel ? 'variável (pode ter parcelas)' : 'valor combinado'}</td><td>${r.n} (${r.nF} fechada${r.nF === 1 ? '' : 's'})</td><td>${r.per}</td><td>${r.tot ? fmtV(r.tot) : '—'}</td><td style="font-weight:500">${r.mediaF ? fmtV(r.mediaF) : '—'}</td><td style="color:var(--text2)">${r.media ? fmtV(r.media) : '—'}</td></tr>`).join('');
   document.getElementById('tbody-fin').innerHTML = rows.length ? rows.map(r => {
-    const ent = r.recs.length ? r.recs.map(x => `<div style="font-size:11px">${fmtM(x.caixa)} · ${fmtV(x.valor)}${x.obs ? ' <span style="color:var(--text3)">(' + x.obs.replace(/</g,'&lt;') + ')</span>' : ''} <a href="#" onclick="delRec('${x.id}');return false" style="color:var(--danger);text-decoration:none">✕</a></div>`).join('') : '—';
+    const entN = r.fi ? (r.fi.fs.length ? `<div style="font-size:11px">${r.fi.nPagos}/${r.fi.pac.length} pacientes pagos · ${r.fi.fs.length} linhas${r.fi.fs.some(f => f.ativ === 'AUX') ? ' (inclui 1º aux.)' : ''}</div>` + [...new Set(r.fi.fs.map(f => f.caixa))].sort().map(cx => `<div style="font-size:11px;color:var(--text2)">${fmtM(cx)} · ${fmtV(r.fi.fs.filter(f => f.caixa === cx).reduce((t, f) => t + f.val * fatFator('nipo', cx), 0))}</div>`).join('') : '—') : '';
+    const ent = r.fi ? entN : r.recs.length ? r.recs.map(x => `<div style="font-size:11px">${fmtM(x.caixa)} · ${fmtV(x.valor)}${x.obs ? ' <span style="color:var(--text3)">(' + x.obs.replace(/</g,'&lt;') + ')</span>' : ''} <a href="#" onclick="delRec('${x.id}');return false" style="color:var(--danger);text-decoration:none">✕</a></div>`).join('') : '—';
     const hoje = new Date().toISOString().slice(0, 7);
     const atras = r.prev < hoje;
     let st;
-    if (r.tot > 0 && r.fechada) st = r.g.variavel
+    if (r.fi && r.fi.prevLiq > 0) {
+      const np = r.fi.pend.length;
+      st = `<span class="badge b-amber">A receber (fim de nov) ~${fmtV(r.fi.prevLiq)}</span>` + (np ? ` <span class="badge b-amber">Faltam ${np}</span> <a href="#" onclick="verPend('nipo','${r.c}');return false" style="font-size:11px">ver</a>` : ' <span class="badge b-green">todos faturados</span>');
+    } else if (r.fi && r.tot > 0) {
+      const np = r.fi.pend.length;
+      st = np === 0 ? '<span class="badge b-green">✓ Fechada</span>' : r.fechada
+        ? `<span class="badge b-green">✓ Fechada (manual)</span> <a href="#" onclick="toggleFechada('nipo','${r.c}');return false" style="font-size:10px;color:var(--text3)">reabrir</a>`
+        : `<span class="badge b-amber">Faltam ${np} paciente${np === 1 ? '' : 's'}</span> <a href="#" onclick="verPend('nipo','${r.c}');return false" style="font-size:11px">ver</a> <a href="#" onclick="toggleFechada('nipo','${r.c}');return false" style="font-size:10px;color:var(--text3)">fechar assim mesmo</a>`;
+    } else if (r.tot > 0 && r.fechada) st = r.g.variavel
       ? `<span class="badge b-green">✓ Fechada</span> <a href="#" onclick="toggleFechada('${r.g.id}','${r.c}');return false" style="font-size:10px;color:var(--text3)">reabrir</a>`
       : '<span class="badge b-green">✓ Recebido</span>';
     else if (r.tot > 0) st = `<span class="badge b-amber">Parcial?</span> <a href="#" onclick="toggleFechada('${r.g.id}','${r.c}');return false" style="font-size:11px">marcar como completa</a>`;
