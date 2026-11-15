@@ -1154,6 +1154,31 @@ function defaultDb() {
        periodos:2, brutoServico:0, liqFinal:0,
        proc:{eda:12,cln:6,pxA:3,pxB:3,mucose:1},
        obs:'13 pac · AP: José Roberto Macedo, Maura Regina Lopes Kumagae, Felipe Ricardo do Nascimento'},
+      // 09/11/2026 — SL Alpha — 1 período
+      {id:'ag_al1109', hospId:'sl_alpha', comp:'2026-11', data:'2026-11-09',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eda:3,cln:2,eco:3},
+       obs:'4 pac · sem punção · sem AP'},
+      // 09/11/2026 — HVM — 1 período
+      {id:'ag_hvm1109', hospId:'hvm', comp:'2026-11', data:'2026-11-09',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{cpre:3},
+       obs:'3 pac · 3 CPRE · sem AP'},
+      // 10/11/2026 — Nipo — 2 períodos
+      {id:'ag_n1110', hospId:'nipo', comp:'2026-11', data:'2026-11-10',
+       periodos:2, brutoServico:0, liqFinal:0,
+       proc:{eda:13,cln:6,pxA:5,pxB:6},
+       obs:'15 pac · AP: Sueli Maltez Faccioli'},
+      // 11/11/2026 — LUZ — 1 período (4 ECOs ≥3 → R$700/exame)
+      {id:'ag_luz1111', hospId:'luz', comp:'2026-11', data:'2026-11-11',
+       periodos:1, brutoServico:2800, liqFinal:2800,
+       proc:{eco:4},
+       obs:'4 pac · ≥3 ECOs/período = 4 × R$700 = R$2.800 · sem punção · sem AP'},
+      // 13/11/2026 — SL Anália — 1 período
+      {id:'ag_a1113', hospId:'sl_analia', comp:'2026-11', data:'2026-11-13',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{edaDiag:3,edaTer:1,clnDiag:1,clnTer:1,eco:3,ecoPunc:0},
+       obs:'4 pac · sem punção · sem AP'},
     ],
     pacientes: [
       // ---- SL MORUMBI 02/06/2026 ----
@@ -1956,6 +1981,36 @@ function defaultDb() {
       {id:'p_n1107_11',nome:'Geraldina Carolina Pimenta de Cai',nasc:'1969-05-21',conv:'Postal Saúde Correios Saúde',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA + CLN',hist:'',ap:false,interesse:false},
       {id:'p_n1107_12',nome:'Maura Regina Lopes Kumagae',nasc:'1969-04-08',conv:'Porto Saúde Porto Básico',hospId:'nipo',dataAtend:'2026-11-07',proc:'EDA + CLN + PB + M',hist:'',ap:true,apNota:'pólipo subpediculado de descendente',interesse:false},
       {id:'p_n1107_13',nome:'Felipe Ricardo do Nascimento',nasc:'1982-08-16',conv:'Bradesco Operadora Saúde Top',hospId:'nipo',dataAtend:'2026-11-07',proc:'CLN + PB',hist:'',ap:true,apNota:'pólipo de reto (HPV?)',interesse:false},
+      {id:'p_al1109_01',nome:'Aparecida Cristiane da Silva Lopes',nasc:'1981-11-22',conv:'Sul América',hospId:'sl_alpha',dataAtend:'2026-11-09',proc:'EDA + PA + CLN + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_al1109_02',nome:'Fabiane Grance Prestes Prieto',nasc:'1991-09-02',conv:'Mediservice',hospId:'sl_alpha',dataAtend:'2026-11-09',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_al1109_03',nome:'Patricia Jesuz de Moraes',nasc:'1977-12-10',conv:'Bradesco Segur',hospId:'sl_alpha',dataAtend:'2026-11-09',proc:'EDA + PA + CLN + PB + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_al1109_04',nome:'Luiz Eduardo Biazotto Valente',nasc:'1989-04-07',conv:'Bradesco Operadora',hospId:'sl_alpha',dataAtend:'2026-11-09',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1109_01',nome:'Primitiva Fernandez Huaranca',nasc:'1981-02-24',conv:'',hospId:'hvm',dataAtend:'2026-11-09',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1109_02',nome:'Valter dos Santos Queiroz',nasc:'1956-03-08',conv:'',hospId:'hvm',dataAtend:'2026-11-09',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1109_03',nome:'Pedro Evandro Leite de Lima',nasc:'1968-06-28',conv:'',hospId:'hvm',dataAtend:'2026-11-09',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_01',nome:'Manoel Evangelista da Silva',nasc:'1975-11-16',conv:'Mediservice SL 100',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_02',nome:'Neuzely Emidio Mota',nasc:'1958-01-05',conv:'Notre Dame Advance 700',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_03',nome:'Marise Kise Oliveira',nasc:'1983-05-14',conv:'Sul América e BB Seguros 567 Exato',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_04',nome:'Luiz Gonzaga Benjamim Calou',nasc:'1956-12-13',conv:'Seguros Unimed Corporativo Compacto',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_05',nome:'Grasielli da Costa Moreira Galisch',nasc:'1988-09-28',conv:'Sul América e BB Seguros 545 Clássico Mais',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_06',nome:'Kenichi Asato',nasc:'1942-04-11',conv:'Promocional',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_07',nome:'Maria Aparecida da Silva',nasc:'1957-09-03',conv:'Bradesco Funciona Efetivo IV',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_08',nome:'Claudia Aparecida de Moraes',nasc:'1970-02-02',conv:'Porto Saúde Bronze',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_09',nome:'Ruth Liborio Pires Asevedo',nasc:'1952-02-08',conv:'Notre Dame Infinity 1000 Care',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_10',nome:'Luzia Moreira de Oliveira',nasc:'1956-05-15',conv:'Notre Dame Advance CET CE CP',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA + PA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_11',nome:'Sergio Henrique da Silva',nasc:'1980-12-30',conv:'Notre Dame Advance 700',hospId:'nipo',dataAtend:'2026-11-10',proc:'CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_12',nome:'Marlucia Silva dos Santos',nasc:'1983-10-04',conv:'Porto Saúde P220 Emp e Copar',hospId:'nipo',dataAtend:'2026-11-10',proc:'CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_13',nome:'Genifran Pimentel Sousa',nasc:'1978-05-30',conv:'Sul América e BB Seguros 545 Direto Nacional',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA + PA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1110_14',nome:'Sueli Maltez Faccioli',nasc:'1954-01-01',conv:'Vivest Pessoa Rede Global',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA + CLN + PB',hist:'',ap:true,apNota:'erosões com irregularidade mucosa em antro',interesse:false},
+      {id:'p_n1110_15',nome:'Sheila Aparecida Cirqueira Marques',nasc:'1986-11-03',conv:'Porto Saúde Prata',hospId:'nipo',dataAtend:'2026-11-10',proc:'EDA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_luz1111_01',nome:'Elisangela da Silva Santos',nasc:'1981-06-08',conv:'',hospId:'luz',dataAtend:'2026-11-11',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1111_02',nome:'Elenice Marinilda Rutiguel Ozaki',nasc:'1970-08-15',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-11',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1111_03',nome:'Maria Jose da Conceicao Silva',nasc:'1973-02-15',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-11',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1111_04',nome:'Sueli Pereira de Andrade',nasc:'1963-07-21',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-11',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1113_01',nome:'Fernanda Monaco do Nascimento Francisqueti',nasc:'1983-10-07',conv:'Mediservice Bronze',hospId:'sl_analia',dataAtend:'2026-11-13',proc:'EDA + PA + CLN + PB + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1113_02',nome:'Eduardo Brando Santana',nasc:'1993-02-04',conv:'Sul América Especial Vital',hospId:'sl_analia',dataAtend:'2026-11-13',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_a1113_03',nome:'Domingas Josue de Lima',nasc:'1982-08-29',conv:'Bradesco Seguros Nacional',hospId:'sl_analia',dataAtend:'2026-11-13',proc:'EDA + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1113_04',nome:'Juliana Mineiro da Silva',nasc:'1996-07-18',conv:'Bradesco Seguros Nacional',hospId:'sl_analia',dataAtend:'2026-11-13',proc:'EDA + CLN + ECO',hist:'',ap:false,interesse:false},
     ],
     faturados: [
       {id:'fa_nipo_202608_001',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'BEATRIZ LIMA OLIVEIRA',data:'2026-06-03',mes:'2026-06',pid:'p_n12',cp:'N',ativ:'CIR',val:388.18},
@@ -2376,6 +2431,21 @@ function defaultDb() {
       {id:'fa_nipo_202611_095',svc:'nipo',caixa:'2026-11',rep:'93436',nome:'JAMILE DOS SANTOS RIBEIRO',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_02',cp:'N',ativ:'CIR',val:175.0},
       {id:'fa_nipo_202611_096',svc:'nipo',caixa:'2026-11',rep:'93436',nome:'IRIS WALDETI DA SILVA',data:'2026-09-22',mes:'2026-09',pid:'p_n0922_05',cp:'N',ativ:'CIR',val:308.0},
       {id:'fa_nipo_202611_097',svc:'nipo',caixa:'2026-11',rep:'93436',nome:'JAMILE DOS SANTOS RIBEIRO',data:'2026-09-01',mes:'2026-09',pid:'p_n0901_02',cp:'N',ativ:'CIR',val:308.0},
+      {id:'fa_it_202611_001',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Isabela Naomi Tada Murakami',data:'2026-08-05',mes:'2026-08',pid:'p_it0805_02',reg:'56436223',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_002',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Gabriela Maciel Peron',data:'2026-08-05',mes:'2026-08',pid:'p_it0805_03',reg:'56437096',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_003',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Thamires Elen Costa Silva',data:'2026-08-05',mes:'2026-08',pid:'p_it0805_06',reg:'56445628',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_004',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Marcelo Eduardo Guiral',data:'2026-08-05',mes:'2026-08',pid:'p_it0805_01',reg:'56434290',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_005',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Gabriel Pessoa Carvalheira',data:'2026-08-12',mes:'2026-08',pid:'p_it0812_02',reg:'56601163',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_006',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Micaela Prates de Oliveira',data:'2026-08-12',mes:'2026-08',pid:'p_it0812_04',reg:'56607314',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_007',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Stephanie Appler',data:'2026-08-12',mes:'2026-08',pid:'p_it0812_03',reg:'56603600',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_008',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Maria Amelia da Silva',data:'2026-08-12',mes:'2026-08',pid:'p_it0812_05',reg:'56610187',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_009',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Patricia Machado Ferraz',data:'2026-08-19',mes:'2026-08',pid:'p_it0819_04',reg:'56773225',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_010',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Monike Gabrielle Palazini Pereira',data:'2026-08-19',mes:'2026-08',pid:'p_it0819_03',reg:'56778589',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_011',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Deivison Coimbra Rodrigues',data:'2026-08-19',mes:'2026-08',pid:'p_it0819_02',reg:'56777540',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_012',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Sofia Barbosa dos Santos',data:'2026-08-26',mes:'2026-08',pid:'p_it0826_01',reg:'56945185',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_013',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Caroline Polato E Palmeira Zanoni',data:'2026-08-26',mes:'2026-08',pid:'p_it0826_03',reg:'56946255',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_014',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Angelica Sumaya Pinto da Silva E Ometto',data:'2026-08-26',mes:'2026-08',pid:'p_it0826_04',reg:'56953336',cp:'N',ativ:'CIR',val:0},
+      {id:'fa_it_202611_015',svc:'sl_itaim',caixa:'2026-11',rep:'',nome:'Maria Neusa Ferreira Cadinho',data:'2026-08-26',mes:'2026-08',pid:'p_it0826_02',reg:'56945286',cp:'N',ativ:'CIR',val:0},
     ],
     faturadosCaixa: {
       nipo: {'2026-08':{bruto:21065.46,liq:19770},'2026-09':{bruto:10814.63,liq:10150},'2026-10':{bruto:25637.29,liq:24060},'2026-11':{bruto:18498.22,liq:17360.58,prev:true}}
@@ -2391,6 +2461,9 @@ function defaultDb() {
       {id:'rc_analia_202606_202609',grupo:'analia',caixa:'2026-09',comp:'2026-06',valor:3472,obs:''},
       {id:'rc_analia_202607_202610',grupo:'analia',caixa:'2026-10',comp:'2026-07',valor:8600,obs:''},
       {id:'rc_hvm_202609_202611',grupo:'hvm',caixa:'2026-11',comp:'2026-09',valor:35653.62,obs:'1º pgto acumulado jul→21/09 · bruto 37.990,00'},
+      {id:'rc_mi_202607_202611',grupo:'mi',caixa:'2026-11',comp:'2026-07',valor:530,fechaComps:['2026-06','2026-07'],obs:'residual: 1 pac. jun + 1 pac. jul · fecha jun e jul'},
+      {id:'rc_mi_202608_202611',grupo:'mi',caixa:'2026-11',comp:'2026-08',valor:5669,obs:'Itaim: 15 de 19 pac. faturados'},
+      {id:'rc_analia_202608_202611',grupo:'analia',caixa:'2026-11',comp:'2026-08',valor:9441,obs:''},
       {id:'rc_luz_202609_202611',grupo:'luz',caixa:'2026-11',comp:'2026-09',valor:9200,parcial:true,obs:'parcial: sem 30/09 e 3 glosas pendentes'},
       {id:'rc_luz_202607_202609',grupo:'luz',caixa:'2026-09',comp:'2026-07',valor:4000,obs:''},
       {id:'rc_luz_202608_202610',grupo:'luz',caixa:'2026-10',comp:'2026-08',valor:13100,obs:''},
@@ -2860,11 +2933,14 @@ function renderFin() {
       const per = ags.filter(a => finKey(g, a) === c).reduce((t, a) => t + (a.periodos || 0), 0);
       if (!per) return;
       const pp = g.id === 'nipo';
-      const fi = pp ? fatInfo('nipo', c) : null;
+      const pm = g.id === 'mi' && c >= '2026-08';
+      const fi = pp ? fatInfo('nipo', c) : pm ? fatInfo('sl_itaim', c) : null;
+      if (fi) fi.svc = pp ? 'nipo' : 'sl_itaim';
+      const forced = db.recebimentos.some(x => x.grupo === g.id && (x.fechaComps || []).includes(c));
       const recs = db.recebimentos.filter(r => r.grupo === g.id && r.comp === c);
       const tot = pp ? fi.liq : recs.reduce((t, r) => t + r.valor, 0);
       const parcial = recs.some(x => x.parcial);
-      const fechada = pp ? (tot > 0 && (fi.pend.length === 0 || db.fechadas.includes(g.id + '|' + c))) : tot > 0 && (g.variavel ? db.fechadas.includes(g.id + '|' + c) : (!parcial || db.fechadas.includes(g.id + '|' + c)));
+      const fechada = (pp || pm) ? (tot > 0 && (fi.pend.length === 0 || forced || db.fechadas.includes(g.id + '|' + c))) : tot > 0 && (g.variavel ? (forced || db.fechadas.includes(g.id + '|' + c)) : (!parcial || db.fechadas.includes(g.id + '|' + c)));
       rows.push({ c, g, per, recs, tot, fechada, parcial, fi, prev: addMes(c, finDelay(g, c)) });
     });
   });
@@ -2924,7 +3000,8 @@ function renderFin() {
     `<tr><td style="font-weight:500">${r.g.nome}</td><td style="font-size:11px;color:var(--text2)">${r.g.variavel ? 'variável (pode ter parcelas)' : 'valor combinado'}</td><td>${r.n} (${r.nF} fechada${r.nF === 1 ? '' : 's'})</td><td>${r.per}</td><td>${r.tot ? fmtV(r.tot) : '—'}</td><td style="font-weight:500">${r.mediaF ? fmtV(r.mediaF) : '—'}</td><td style="color:var(--text2)">${r.media ? fmtV(r.media) : '—'}</td></tr>`).join('');
   document.getElementById('tbody-fin').innerHTML = rows.length ? rows.map(r => {
     const entN = r.fi ? (r.fi.fs.length ? `<div style="font-size:11px">${r.fi.nPagos}/${r.fi.pac.length} pacientes pagos · ${r.fi.fs.length} linhas${r.fi.fs.some(f => f.ativ === 'AUX') ? ' (inclui 1º aux.)' : ''}</div>` + [...new Set(r.fi.fs.map(f => f.caixa))].sort().map(cx => `<div style="font-size:11px;color:var(--text2)">${fmtM(cx)} · ${fmtV(r.fi.fs.filter(f => f.caixa === cx).reduce((t, f) => t + f.val * fatFator('nipo', cx), 0))}</div>`).join('') : '—') : '';
-    const ent = r.fi ? entN : r.recs.length ? r.recs.map(x => `<div style="font-size:11px">${fmtM(x.caixa)} · ${fmtV(x.valor)}${x.obs ? ' <span style="color:var(--text3)">(' + x.obs.replace(/</g,'&lt;') + ')</span>' : ''} <a href="#" onclick="delRec('${x.id}');return false" style="color:var(--danger);text-decoration:none">✕</a></div>`).join('') : '—';
+    const entM = (r.fi && r.g.id === 'mi') ? `<div style="font-size:11px">${r.fi.nPagos}/${r.fi.pac.length} pacientes pagos</div>` : '';
+    const ent = (r.fi && r.g.id === 'nipo') ? entN : r.recs.length ? entM + r.recs.map(x => `<div style="font-size:11px">${fmtM(x.caixa)} · ${fmtV(x.valor)}${x.obs ? ' <span style="color:var(--text3)">(' + x.obs.replace(/</g,'&lt;') + ')</span>' : ''} <a href="#" onclick="delRec('${x.id}');return false" style="color:var(--danger);text-decoration:none">✕</a></div>`).join('') : '—';
     const hoje = new Date().toISOString().slice(0, 7);
     const atras = r.prev < hoje;
     let st;
@@ -2932,12 +3009,12 @@ function renderFin() {
       const np = r.fi.pend.length;
       st = `<span class="badge b-amber">A receber (fim de nov) ~${fmtV(r.fi.prevLiq)}</span>` + (np ? ` <span class="badge b-amber">Faltam ${np}</span> <a href="#" onclick="verPend('nipo','${r.c}');return false" style="font-size:11px">ver</a>` : ' <span class="badge b-green">todos faturados</span>');
     } else if (r.fi && r.tot > 0) {
-      const np = r.fi.pend.length;
+      const np = r.fi.pend.length, sv = r.fi.svc, gid = r.g.id;
       st = np === 0 ? '<span class="badge b-green">✓ Fechada</span>' : r.fechada
-        ? `<span class="badge b-green">✓ Fechada (manual)</span> <a href="#" onclick="toggleFechada('nipo','${r.c}');return false" style="font-size:10px;color:var(--text3)">reabrir</a>`
-        : `<span class="badge b-amber">Faltam ${np} paciente${np === 1 ? '' : 's'}</span> <a href="#" onclick="verPend('nipo','${r.c}');return false" style="font-size:11px">ver</a> <a href="#" onclick="toggleFechada('nipo','${r.c}');return false" style="font-size:10px;color:var(--text3)">fechar assim mesmo</a>`;
+        ? `<span class="badge b-green">✓ Fechada (manual)</span> <a href="#" onclick="toggleFechada('${gid}','${r.c}');return false" style="font-size:10px;color:var(--text3)">reabrir</a>`
+        : `<span class="badge b-amber">Faltam ${np} paciente${np === 1 ? '' : 's'}</span> <a href="#" onclick="verPend('${sv}','${r.c}');return false" style="font-size:11px">ver</a> <a href="#" onclick="toggleFechada('${gid}','${r.c}');return false" style="font-size:10px;color:var(--text3)">fechar assim mesmo</a>`;
     } else if (r.tot > 0 && r.fechada) st = r.g.variavel
-      ? `<span class="badge b-green">✓ Fechada</span> <a href="#" onclick="toggleFechada('${r.g.id}','${r.c}');return false" style="font-size:10px;color:var(--text3)">reabrir</a>`
+      ? `<span class="badge b-green">✓ Fechada</span>` + (db.fechadas.includes(r.g.id + '|' + r.c) ? ` <a href="#" onclick="toggleFechada('${r.g.id}','${r.c}');return false" style="font-size:10px;color:var(--text3)">reabrir</a>` : '')
       : '<span class="badge b-green">✓ Recebido</span>' + (db.fechadas.includes(r.g.id + '|' + r.c) ? ' <a href="#" onclick="toggleFechada(\'' + r.g.id + '\',\'' + r.c + '\');return false" style="font-size:10px;color:var(--text3)">reabrir</a>' : '');
     else if (r.tot > 0 && r.parcial) st = `<span class="badge b-amber">Parcial</span> <a href="#" onclick="toggleFechada('${r.g.id}','${r.c}');return false" style="font-size:11px">marcar como completa</a>`;
     else if (r.tot > 0) st = `<span class="badge b-amber">Parcial?</span> <a href="#" onclick="toggleFechada('${r.g.id}','${r.c}');return false" style="font-size:11px">marcar como completa</a>`;
