@@ -517,7 +517,7 @@ const SERVICOS_CONFIG = [
     periodoNoValor: false, luz_logica: true,
     tabela: { eco: 700, ecoPunc: 900, periodo: 2000, punc: 200 },
     campos: ['eco','ecoPunc'],
-    obs: 'Apenas ECO. Lógica especial: ≤2 ECOs/período = R$2.000 fixo; ≥3 ECOs = R$700/exame (R$900 se com punção, +R$200). Dividendos sócio, sem NF. Delay: 2 meses (a confirmar).'
+    obs: 'Apenas ECO. Produção = R$700/ECO (+R$200 por punção). A partir da competência 10/2026 o mínimo de R$2.000/período é apurado no fechamento do mês (soma das agendas; se < R$2.000 × períodos, o Luz complementa). Antes: ≤2 ECOs/período = R$2.000 fixo; ≥3 ECOs = R$700/exame. Dividendos sócio, sem NF. Delay: 2 meses (a confirmar).'
   },
   {
     id: 'hvm', nome: 'HVM', cor: '#C85B8D', delay: 2, nf: true,
@@ -1179,6 +1179,81 @@ function defaultDb() {
        periodos:1, brutoServico:0, liqFinal:0,
        proc:{edaDiag:3,edaTer:1,clnDiag:1,clnTer:1,eco:3,ecoPunc:0},
        obs:'4 pac · sem punção · sem AP'},
+      // 16/11/2026 — HVM — 1 período
+      {id:'ag_hvm1116', hospId:'hvm', comp:'2026-11', data:'2026-11-16',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{cpre:4},
+       obs:'4 pac · 4 CPRE · sem AP'},
+      // 17/11/2026 — Nipo — 2 períodos
+      {id:'ag_n1117', hospId:'nipo', comp:'2026-11', data:'2026-11-17',
+       periodos:2, brutoServico:0, liqFinal:0,
+       proc:{eda:8,cln:5,pxA:4,pxB:1},
+       obs:'11 pac · AP: Ivair Estradiote'},
+      // 18/11/2026 — LUZ — 1 período
+      {id:'ag_luz1118', hospId:'luz', comp:'2026-11', data:'2026-11-18',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eco:1},
+       obs:'1 ECO'},
+      // 18/11/2026 — SL Itaim — 1 período
+      {id:'ag_it1118', hospId:'sl_itaim', comp:'2026-11', data:'2026-11-18',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eda:6,cln:2,pa:3,pb:1},
+       obs:'7 pac · AP: Celso Di Polito'},
+      // 23/11/2026 — SL Alpha — 1 período
+      {id:'ag_al1123', hospId:'sl_alpha', comp:'2026-11', data:'2026-11-23',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eda:2,cln:1,eco:3},
+       obs:'5 pac · sem punção · AP: Jane de Oliveira Senra'},
+      // 23/11/2026 — HVM — 1 período
+      {id:'ag_hvm1123', hospId:'hvm', comp:'2026-11', data:'2026-11-23',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{cpre:2},
+       obs:'2 pac · 2 CPRE · sem AP (1 cancelada)'},
+      // 24/11/2026 — Nipo — 2 períodos
+      {id:'ag_n1124', hospId:'nipo', comp:'2026-11', data:'2026-11-24',
+       periodos:2, brutoServico:0, liqFinal:0,
+       proc:{eda:9,cln:6,pxA:5,pxB:5,hemostasia:1,eco:1},
+       obs:'12 pac · ECO sem punção (Kelly Aparecida dos Santos) · hemostasia (Isac Anisio da Silva) · sem AP'},
+      // 25/11/2026 — SL Itaim — 1 período
+      {id:'ag_it1125', hospId:'sl_itaim', comp:'2026-11', data:'2026-11-25',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eda:3,cln:2,pa:1,pb:1},
+       obs:'4 pac · AP: Celso Petrone, Sarita Ruggieri Zaccarelli Campineiro'},
+      // 25/11/2026 — LUZ — 1 período
+      {id:'ag_luz1125', hospId:'luz', comp:'2026-11', data:'2026-11-25',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eco:4, ecoPunc:1},
+       obs:'4 ECO · 1 punção · AP: Ednaldo Vitor da Silva'},
+      // 30/11/2026 — HVM — 1 período
+      {id:'ag_hvm1130', hospId:'hvm', comp:'2026-11', data:'2026-11-30',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{cpre:2},
+       obs:'2 pac · 2 CPRE (retorno p/ retirada de prótese) · sem AP'},
+      // 01/12/2026 — Nipo — 2 períodos
+      {id:'ag_n1201', hospId:'nipo', comp:'2026-12', data:'2026-12-01',
+       periodos:2, brutoServico:0, liqFinal:0,
+       proc:{eda:9,cln:5,pxA:1,pxB:4,hemostasia:2},
+       obs:'11 pac · 2 hemostasias (Maria Eliane Calou, Patricia de Medeiros Freire Mendes) · AP: Bruna Lorraine de Amorim'},
+      // 02/12/2026 — LUZ — 1 período
+      {id:'ag_luz1202', hospId:'luz', comp:'2026-12', data:'2026-12-02',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eco:4},
+       obs:'4 ECO · sem punção · sem AP'},
+      // 02/12/2026 — SL Itaim — 1 período
+      {id:'ag_it1202', hospId:'sl_itaim', comp:'2026-12', data:'2026-12-02',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{eda:6,cln:2,pa:2,pb:1},
+       obs:'6 pac · AP: Artur Macedo Martins, Raul Lobao Lacerda Mariani'},
+      // 04/12/2026 — SL Anália — 1 período
+      {id:'ag_a1204', hospId:'sl_analia', comp:'2026-12', data:'2026-12-04',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{edaDiag:1,eco:3,ecoPunc:0},
+       obs:'4 pac · sem punção · sem AP'},
+      // 04/12/2026 — HVM — 1 período (extra)
+      {id:'ag_hvm1204', hospId:'hvm', comp:'2026-12', data:'2026-12-04',
+       periodos:1, brutoServico:0, liqFinal:0,
+       proc:{cpre:1,edaDiag:1},
+       obs:'2 pac · 1 CPRE + 1 EDA diagnóstica · período extra · sem AP'},
     ],
     pacientes: [
       // ---- SL MORUMBI 02/06/2026 ----
@@ -2011,6 +2086,85 @@ function defaultDb() {
       {id:'p_a1113_02',nome:'Eduardo Brando Santana',nasc:'1993-02-04',conv:'Sul América Especial Vital',hospId:'sl_analia',dataAtend:'2026-11-13',proc:'EDA',hist:'',ap:false,interesse:false},
       {id:'p_a1113_03',nome:'Domingas Josue de Lima',nasc:'1982-08-29',conv:'Bradesco Seguros Nacional',hospId:'sl_analia',dataAtend:'2026-11-13',proc:'EDA + ECO',hist:'',ap:false,interesse:false},
       {id:'p_a1113_04',nome:'Juliana Mineiro da Silva',nasc:'1996-07-18',conv:'Bradesco Seguros Nacional',hospId:'sl_analia',dataAtend:'2026-11-13',proc:'EDA + CLN + ECO',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1116_01',nome:'Felicidad Mamani Quispe',nasc:'1978-11-20',conv:'',hospId:'hvm',dataAtend:'2026-11-16',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1116_02',nome:'Kamila da Silva de Deus',nasc:'1988-07-06',conv:'',hospId:'hvm',dataAtend:'2026-11-16',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1116_03',nome:'Talia Carolina Camargo da Silva',nasc:'1999-01-22',conv:'',hospId:'hvm',dataAtend:'2026-11-16',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1116_04',nome:'Elisabete Bernardes Gomes',nasc:'1951-11-03',conv:'',hospId:'hvm',dataAtend:'2026-11-16',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_01',nome:'Kazue Kokabu',nasc:'1941-05-22',conv:'Promocional',hospId:'nipo',dataAtend:'2026-11-17',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_02',nome:'Bruno Luis Silva Marques',nasc:'2011-05-02',conv:'Central Nacional Unimed Rede Básica',hospId:'nipo',dataAtend:'2026-11-17',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_03',nome:'Ivair Estradiote',nasc:'1964-12-16',conv:'Sul América e BB Seguros 557 Especial Vital',hospId:'nipo',dataAtend:'2026-11-17',proc:'EDA + PA',hist:'',ap:true,apNota:'pólipo de 2ª porção duodenal (adenoma recidivado)',interesse:false},
+      {id:'p_n1117_04',nome:'Maria Girlene dos Santos',nasc:'1993-12-05',conv:'Notre Dame Advance 650',hospId:'nipo',dataAtend:'2026-11-17',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_05',nome:'Leticia de Paula Fernandes',nasc:'1997-04-13',conv:'Porto Saúde Portomed Porto Integral',hospId:'nipo',dataAtend:'2026-11-17',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_06',nome:'Jose Benedito de Oliveira',nasc:'1955-11-26',conv:'Porto Saúde Bronze VII',hospId:'nipo',dataAtend:'2026-11-17',proc:'EDA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_07',nome:'Cleidismar Fernandes',nasc:'1973-10-31',conv:'Postal Saúde Correios Saúde',hospId:'nipo',dataAtend:'2026-11-17',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_08',nome:'Maria Aparecida Alves Costa',nasc:'1971-11-01',conv:'Central Nacional Unimed Rede Básica',hospId:'nipo',dataAtend:'2026-11-17',proc:'CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_09',nome:'Luiz Carlos Marques Cordeiro Pires',nasc:'1987-09-29',conv:'Seguros Unimed PME Efetivo',hospId:'nipo',dataAtend:'2026-11-17',proc:'EDA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_10',nome:'Patricia dos Santos Silva',nasc:'1980-05-17',conv:'Porto Saúde Prata',hospId:'nipo',dataAtend:'2026-11-17',proc:'CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1117_11',nome:'Kassumi Kanashiro Teruya',nasc:'1969-03-14',conv:'Porto Saúde',hospId:'nipo',dataAtend:'2026-11-17',proc:'CLN',hist:'',ap:false,interesse:false},
+      {id:'p_luz1118_01',nome:'Cristiane Aparecida Pelegrini',nasc:'1972-05-01',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-18',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_it1118_01',nome:'Celso Di Polito',nasc:'1955-02-24',conv:'Mediservice Prata',hospId:'sl_itaim',dataAtend:'2026-11-18',proc:'CLN + PB',hist:'',ap:true,apNota:'múltiplos pólipos intestinais (Stella)',interesse:false},
+      {id:'p_it1118_02',nome:'Juliana Rombe Maddarena Barros Rego',nasc:'1984-10-02',conv:'Care Plus Especial I, II e III',hospId:'sl_itaim',dataAtend:'2026-11-18',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_it1118_03',nome:'Deise Flores de Santana',nasc:'1986-05-23',conv:'Bradesco Seguros Rede Nacional',hospId:'sl_itaim',dataAtend:'2026-11-18',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_it1118_04',nome:'Aleksandra Madeira Pires',nasc:'1981-06-02',conv:'Sul América Especial 100',hospId:'sl_itaim',dataAtend:'2026-11-18',proc:'EDA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_it1118_05',nome:'Carla Abrahao Brichesi Caligaris',nasc:'1983-01-23',conv:'Sul América Especial 100',hospId:'sl_itaim',dataAtend:'2026-11-18',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_it1118_06',nome:'Bruna Sue de Aguiar',nasc:'1990-08-24',conv:'Care Plus Especial I, II e III',hospId:'sl_itaim',dataAtend:'2026-11-18',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_it1118_07',nome:'Luciana dos Santos Alves Antenucci',nasc:'1976-07-02',conv:'Sul América Especial 100',hospId:'sl_itaim',dataAtend:'2026-11-18',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_al1123_01',nome:'Jane de Oliveira Senra',nasc:'1971-06-05',conv:'Sul América',hospId:'sl_alpha',dataAtend:'2026-11-23',proc:'EDA + PA + CLN + PB',hist:'',ap:true,apNota:'irregularidade da linha Z e lesão de reto distal/canal anal',interesse:false},
+      {id:'p_al1123_02',nome:'Allania Debora da Rocha Morais',nasc:'1978-08-05',conv:'Bradesco Segur',hospId:'sl_alpha',dataAtend:'2026-11-23',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_al1123_03',nome:'Thais de Oliveira Leite Gomes',nasc:'1991-12-08',conv:'Sul América',hospId:'sl_alpha',dataAtend:'2026-11-23',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_al1123_04',nome:'Adriano Gomes Luiz',nasc:'1984-05-05',conv:'Sul América',hospId:'sl_alpha',dataAtend:'2026-11-23',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_al1123_05',nome:'Pedro Paulo Andrade Santos',nasc:'1988-08-04',conv:'Sul América',hospId:'sl_alpha',dataAtend:'2026-11-23',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1123_01',nome:'Elizandra da Silva',nasc:'1981-08-06',conv:'',hospId:'hvm',dataAtend:'2026-11-23',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1123_02',nome:'Daisiane Lais da Silva Lima',nasc:'1995-10-14',conv:'',hospId:'hvm',dataAtend:'2026-11-23',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_01',nome:'Camila de Barros Macrini Lopes',nasc:'1987-12-21',conv:'Bradesco Operadora Saúde Top',hospId:'nipo',dataAtend:'2026-11-24',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_02',nome:'Antonio Augusto Pais',nasc:'1958-04-07',conv:'Promocional',hospId:'nipo',dataAtend:'2026-11-24',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_03',nome:'Guilherme Aparecido Goncalves D',nasc:'2002-11-26',conv:'Sul América e BB Seguros 545 Exato',hospId:'nipo',dataAtend:'2026-11-24',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_04',nome:'Isac Anisio da Silva',nasc:'1971-04-18',conv:'Seguros Unimed Empresarial Dinâmico',hospId:'nipo',dataAtend:'2026-11-24',proc:'EDA + H',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_05',nome:'Natanael Pinto Silva',nasc:'1973-02-27',conv:'Sul América e BB Seguros 545 Exato Cummins',hospId:'nipo',dataAtend:'2026-11-24',proc:'CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_06',nome:'Rafaela Soares Guidio',nasc:'2006-01-21',conv:'Sul América e BB Seguros 103 Especial',hospId:'nipo',dataAtend:'2026-11-24',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_07',nome:'Gessy Ferreira dos Santos',nasc:'1951-07-15',conv:'Central Nacional Unimed Rede Básica',hospId:'nipo',dataAtend:'2026-11-24',proc:'EDA + PA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_08',nome:'Janete Pinheiro',nasc:'1958-05-03',conv:'Promocional',hospId:'nipo',dataAtend:'2026-11-24',proc:'CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_09',nome:'Newton Batista de Souza',nasc:'1957-10-23',conv:'Notre Dame Advance 700',hospId:'nipo',dataAtend:'2026-11-24',proc:'EDA + PA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_10',nome:'Claudecy Neri de Carvalho',nasc:'1978-07-25',conv:'Bradesco Funciona Efetivo IV',hospId:'nipo',dataAtend:'2026-11-24',proc:'EDA + PA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_11',nome:'Juliana Fernandes Bronze Donnan',nasc:'1984-07-26',conv:'Central Nacional Unimed Rede Especial',hospId:'nipo',dataAtend:'2026-11-24',proc:'EDA + PA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1124_12',nome:'Kelly Aparecida dos Santos',nasc:'1977-06-30',conv:'Porto Saúde',hospId:'nipo',dataAtend:'2026-11-24',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_it1125_01',nome:'Claudio Farias Rocha',nasc:'1967-10-02',conv:'Bradesco Seguros Nacional',hospId:'sl_itaim',dataAtend:'2026-11-25',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_it1125_02',nome:'Celso Petrone',nasc:'1947-07-06',conv:'Cabesp',hospId:'sl_itaim',dataAtend:'2026-11-25',proc:'EDA',hist:'',ap:true,apNota:'Esôfago de Barrett com displasia em bx prévia',interesse:false},
+      {id:'p_it1125_03',nome:'Marcelo Balarini',nasc:'1966-09-04',conv:'Sul América Especial 100',hospId:'sl_itaim',dataAtend:'2026-11-25',proc:'EDA + PA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_it1125_04',nome:'Sarita Ruggieri Zaccarelli Campineiro',nasc:'1966-06-23',conv:'Bradesco Seguros Nacional',hospId:'sl_itaim',dataAtend:'2026-11-25',proc:'CLN + PB',hist:'',ap:true,apNota:'pólipos intestinais',interesse:false},
+      {id:'p_luz1125_01',nome:'Flavia Roberta Amaral',nasc:'1976-05-26',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-25',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1125_02',nome:'Ednaldo Vitor da Silva',nasc:'1975-11-02',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-25',proc:'ECO + Punção',hist:'',ap:true,apNota:'lesão perigástrica subcárdica, aparentemente da 4ª camada',interesse:false},
+      {id:'p_luz1125_03',nome:'Maria Roseli Bezerra de Souza',nasc:'1982-12-22',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-25',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1125_04',nome:'Aguida Celia Ribeiro da Cruz',nasc:'1973-06-03',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-11-25',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1130_01',nome:'Valdirene dos Santos Augusto',nasc:'1967-09-29',conv:'',hospId:'hvm',dataAtend:'2026-11-30',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1130_02',nome:'Jose Felix Marinho',nasc:'1947-02-08',conv:'',hospId:'hvm',dataAtend:'2026-11-30',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_01',nome:'Claudinei Lima de Souza',nasc:'1976-05-22',conv:'Porto Saúde Portomed Porto Integral',hospId:'nipo',dataAtend:'2026-12-01',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_02',nome:'Vanessa Alves Brito',nasc:'1997-06-11',conv:'Sul América e BB Seguros 545 Especial 100',hospId:'nipo',dataAtend:'2026-12-01',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_03',nome:'Reginaldo Senger Soares',nasc:'1974-06-21',conv:'Sul América e BB Seguros 545 Direto Nacional',hospId:'nipo',dataAtend:'2026-12-01',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_04',nome:'Bruna Lorraine de Amorim',nasc:'1995-07-08',conv:'Porto Saúde Bronze Brasil Q',hospId:'nipo',dataAtend:'2026-12-01',proc:'EDA',hist:'',ap:true,apNota:'nodularidade de bulbo',interesse:false},
+      {id:'p_n1201_05',nome:'Marcio Nunes dos Santos',nasc:'1982-03-21',conv:'Postal Saúde Correios Saúde',hospId:'nipo',dataAtend:'2026-12-01',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_06',nome:'Maria Eliane Calou',nasc:'1955-12-17',conv:'Seguros Unimed Corporativo Compacto',hospId:'nipo',dataAtend:'2026-12-01',proc:'CLN + PB + H',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_07',nome:'Eurico Mariano de Souza',nasc:'1952-03-21',conv:'Postal Saúde Correios Saúde',hospId:'nipo',dataAtend:'2026-12-01',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_08',nome:'Helena Diniz Guareschi',nasc:'2004-01-31',conv:'Central Nacional Unimed Rede Especial',hospId:'nipo',dataAtend:'2026-12-01',proc:'EDA + CLN',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_09',nome:'Elissandro Carneiro da Silva',nasc:'1973-05-18',conv:'Bradesco Saúde Top Integrada',hospId:'nipo',dataAtend:'2026-12-01',proc:'EDA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_10',nome:'Patricia de Medeiros Freire Mendes',nasc:'1981-12-06',conv:'Bradesco Funciona Efetivo IV',hospId:'nipo',dataAtend:'2026-12-01',proc:'CLN + PB + H',hist:'',ap:false,interesse:false},
+      {id:'p_n1201_11',nome:'Claudio Noba',nasc:'1978-03-04',conv:'Sul América e BB Seguros 557 Especial Vital',hospId:'nipo',dataAtend:'2026-12-01',proc:'EDA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_luz1202_01',nome:'Naoko Taira',nasc:'1967-11-04',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-12-02',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1202_02',nome:'Nilton Gobato',nasc:'1970-12-01',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-12-02',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1202_03',nome:'Josefa Francineide dos Santos Silva',nasc:'1974-02-01',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-12-02',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_luz1202_04',nome:'Paulo Henrique Sousa de Oliveira',nasc:'1978-09-29',conv:'Amil Grupo Amil',hospId:'luz',dataAtend:'2026-12-02',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_it1202_01',nome:'Artur Macedo Martins',nasc:'1970-09-18',conv:'Care Plus Executivo I e II',hospId:'sl_itaim',dataAtend:'2026-12-02',proc:'EDA + CLN',hist:'',ap:true,apNota:'nodularidade 2ª porção - linfoma?',interesse:false},
+      {id:'p_it1202_02',nome:'Fernando Augusto de Almeida Lemos Ferreira',nasc:'1965-03-30',conv:'Sul América Especial 100',hospId:'sl_itaim',dataAtend:'2026-12-02',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_it1202_03',nome:'Pamella de Oliveira Nunes Canavez',nasc:'1988-01-11',conv:'Bradesco Seguros Nacional III',hospId:'sl_itaim',dataAtend:'2026-12-02',proc:'EDA + CLN + PB',hist:'',ap:false,interesse:false},
+      {id:'p_it1202_04',nome:'Arthur Pereira Martins de Sousa',nasc:'2004-12-29',conv:'Sul América Executivo',hospId:'sl_itaim',dataAtend:'2026-12-02',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_it1202_05',nome:'Raul Lobao Lacerda Mariani',nasc:'1993-07-12',conv:'Care Plus Master e Master I',hospId:'sl_itaim',dataAtend:'2026-12-02',proc:'EDA',hist:'',ap:true,apNota:'nodularidade de bulbo',interesse:false},
+      {id:'p_it1202_06',nome:'Daiane Saavedra dos Santos',nasc:'1997-06-18',conv:'Sul América Especial 100',hospId:'sl_itaim',dataAtend:'2026-12-02',proc:'EDA + PA',hist:'',ap:false,interesse:false},
+      {id:'p_a1204_01',nome:'Stella Ferrari Souza Silva',nasc:'2001-05-11',conv:'Sul América Especial 100',hospId:'sl_analia',dataAtend:'2026-12-04',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1204_02',nome:'Viviane Sabino Bon Fin',nasc:'1985-02-04',conv:'Bradesco Seguros Nacional',hospId:'sl_analia',dataAtend:'2026-12-04',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_a1204_03',nome:'Paula Vitor dos Santos Costa',nasc:'1984-05-06',conv:'Sul América Especial 100',hospId:'sl_analia',dataAtend:'2026-12-04',proc:'EDA',hist:'',ap:false,interesse:false},
+      {id:'p_a1204_04',nome:'Giovanna Pinheiro Silva',nasc:'2001-04-26',conv:'Bradesco Seguros Nacional',hospId:'sl_analia',dataAtend:'2026-12-04',proc:'ECO',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1204_01',nome:'William Sabino da Silva',nasc:'1986-03-01',conv:'',hospId:'hvm',dataAtend:'2026-12-04',proc:'CPRE',hist:'',ap:false,interesse:false},
+      {id:'p_hvm1204_02',nome:'Libio Junior Elias de Franca',nasc:'1973-02-07',conv:'',hospId:'hvm',dataAtend:'2026-12-04',proc:'EDA',hist:'',ap:false,interesse:false},
     ],
     faturados: [
       {id:'fa_nipo_202608_001',svc:'nipo',caixa:'2026-08',rep:'91701',nome:'BEATRIZ LIMA OLIVEIRA',data:'2026-06-03',mes:'2026-06',pid:'p_n12',cp:'N',ativ:'CIR',val:388.18},
@@ -2500,7 +2654,36 @@ function defaultDb() {
 }
 
 let db = initDb();
-function saveDb() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e) {} }
+
+// ---- LUZ: piso de R$2.000/período apurado no FECHAMENTO DO MÊS (não por agenda) ----
+// Regra (confirmada pelo usuário em 27/11/2026): soma-se o valor produzido de todas as agendas do mês
+// (R$700/ECO + R$200 por punção); se o total ficar abaixo de R$2.000 × nº de períodos do mês,
+// o Luz complementa a diferença no fechamento. Aplica-se às competências >= LUZ_PISO_DESDE.
+const LUZ_PISO_DESDE = '2026-10';
+function luzRecalc() {
+  const sv = (db.servicos || []).find(x => x && x.id === 'luz');
+  if (!sv) return;
+  const tb = sv.tabela || { eco: 700, ecoPunc: 900, periodo: 2000, punc: 200 };
+  const comps = [...new Set((db.agenda || []).filter(a => a && a.hospId === 'luz' && a.comp >= LUZ_PISO_DESDE).map(a => a.comp))];
+  comps.forEach(c => {
+    const ags = db.agenda.filter(a => a && a.hospId === 'luz' && a.comp === c).sort((x, y) => x.data < y.data ? -1 : x.data > y.data ? 1 : 0);
+    const prod = ags.map(a => ((a.proc && a.proc.eco) || 0) * (tb.eco || 700) + ((a.proc && a.proc.ecoPunc) || 0) * (tb.punc || 200));
+    const totProd = prod.reduce((x, y) => x + y, 0);
+    const piso = ags.reduce((x, a) => x + (a.periodos || 0), 0) * (tb.periodo || 2000);
+    const compl = Math.max(0, piso - totProd);
+    ags.forEach((a, i) => {
+      const v = prod[i] + (i === ags.length - 1 ? compl : 0);
+      a.brutoServico = v; a.liqFinal = v;
+      const nEco = (a.proc && a.proc.eco) || 0, nPun = (a.proc && a.proc.ecoPunc) || 0;
+      const ap = /AP:[^·]*/.exec(a.obs || '');
+      a.obs = `${nEco} ECO × R$${tb.eco}` + (nPun ? ` + ${nPun} punção × R$${tb.punc}` : '') + ` = R$${prod[i].toLocaleString('pt-BR')} produzido`
+        + (i === ags.length - 1 && compl ? ` · + R$${compl.toLocaleString('pt-BR')} complemento do piso mensal (R$2.000 × ${ags.reduce((x, g) => x + (g.periodos || 0), 0)} períodos)` : '')
+        + (ap ? ' · ' + ap[0].trim() : '');
+    });
+  });
+}
+luzRecalc();
+function saveDb() { try { luzRecalc(); } catch(e) {} try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e) {} }
 
 function showScreen(id, btn) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -3349,7 +3532,11 @@ function calcBrutoEstimado(s, mes) {
     const pacsEco = pacs.filter(p => /\bECO\b/i.test(p.proc||''));
     const nEco = pacsEco.length;
     const nPer = db.agenda.filter(a => a.hospId === s.id && a.comp === mes).reduce((a,b) => a+(b.periodos||0), 0);
-    if (nEco >= 3) {
+    if (mes >= LUZ_PISO_DESDE) {
+      const nPunN = db.agenda.filter(a => a.hospId === s.id && a.comp === mes).reduce((x,a) => x+((a.proc&&a.proc.ecoPunc)||0), 0);
+      const prodN = nEco * (s.tabela.eco||700) + nPunN * (s.tabela.punc||200);
+      bruto = Math.max(prodN, nPer * (s.tabela.periodo||2000));
+    } else if (nEco >= 3) {
       bruto = pacsEco.reduce((acc,p) => acc + (/Pun/i.test(p.proc||'') ? (s.tabela.ecoPunc||900) : (s.tabela.eco||700)), 0);
     } else {
       const nPunc = pacsEco.filter(p => /Pun/i.test(p.proc||'')).length;
@@ -3520,7 +3707,7 @@ function exportExcel() {
       } else if (s.luz_logica) {
         liqEst = brutoEst;
         const nEco = pacs.filter(p => /ECO/i.test(p.proc||'')).length;
-        obs = nEco >= 3 ? `${nEco} ECOs × R$700` : `${periodos} período(s) × R$2.000 (≤2 ECOs)`;
+        obs = mes >= LUZ_PISO_DESDE ? `${nEco} ECOs × R$700 (mín. mensal R$2.000 × ${periodos} períodos)` : (nEco >= 3 ? `${nEco} ECOs × R$700` : `${periodos} período(s) × R$2.000 (≤2 ECOs)`);
       } else {
         const tx = calcTributos(brutoEst, s.nf);
         liqEst = tx.liquido;
